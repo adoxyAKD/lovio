@@ -5,7 +5,9 @@ import 'package:lovio/app/theme/app_colors.dart';
 import 'package:lovio/app/theme/app_theme.dart';
 import 'package:lovio/app/theme/theme_notifier.dart';
 import 'package:lovio/app/theme/theme_palette.dart';
+import 'package:lovio/app/theme/theme_preferences.dart';
 import 'package:lovio/features/splash/presentation/screens/splash_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('Lovio Design Tokens & Theme Tests', () {
@@ -98,6 +100,32 @@ void main() {
       expect(containerFinder, findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await tester.pump(const Duration(milliseconds: 500));
+    });
+
+    test('ThemePreferences.loadInitial & AppTheme memoization avoid duplicate work', () async {
+      SharedPreferences.setMockInitialValues({
+        'lovio_theme_preset_id': AppThemePresets.emeraldRomance.id,
+        'lovio_theme_mode': 'dark',
+      });
+      final initial = await ThemePreferences.loadInitial();
+      expect(initial.presetId, AppThemePresets.emeraldRomance.id);
+      expect(initial.themeMode, ThemeMode.dark);
+
+      final t1 = AppTheme.buildLightTheme(AppThemePresets.emeraldRomance);
+      final t2 = AppTheme.buildLightTheme(AppThemePresets.emeraldRomance);
+      expect(identical(t1, t2), isTrue);
+
+      final container = ProviderContainer(
+        overrides: [
+          initialThemePresetProvider.overrideWithValue(AppThemePresets.emeraldRomance),
+          initialThemeModeProvider.overrideWithValue(ThemeMode.dark),
+          hasPreloadedThemeProvider.overrideWithValue(true),
+        ],
+      );
+      addTearDown(container.dispose);
+      final state = container.read(themeProvider);
+      expect(state.currentPreset.id, AppThemePresets.emeraldRomance.id);
+      expect(state.themeMode, ThemeMode.dark);
     });
   });
 }

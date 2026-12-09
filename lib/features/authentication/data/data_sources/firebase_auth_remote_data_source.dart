@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../../../core/errors/failures.dart';
+import '../../../../core/services/firebase_bootstrap.dart';
 import '../../domain/entities/user_entity.dart';
 import 'auth_preferences.dart';
 import 'auth_remote_data_source.dart';
@@ -13,6 +15,8 @@ import 'auth_remote_data_source.dart';
 class FirebaseAuthRemoteDataSource implements AuthRemoteDataSource {
   FirebaseAuth? _auth;
   FirebaseFirestore? _firestore;
+  String? _lastBgSyncUid;
+  DateTime? _lastBgSyncAt;
 
   FirebaseAuthRemoteDataSource({
     FirebaseAuth? auth,
@@ -53,10 +57,11 @@ class FirebaseAuthRemoteDataSource implements AuthRemoteDataSource {
       final file = File(photoUrl);
       if (await file.exists()) {
         final bytes = await file.readAsBytes();
-        // Base64 encode for permanent cloud storage in RTDB & Firestore (max ~1.5MB)
+        // Encode off the UI isolate so up to 1.5MB photos never cause frame drops/ANRs
         if (bytes.length <= 1500000) {
-          final b64 = base64Encode(bytes);
-          return 'data:image/jpeg;base64,$b64';
+          return await Isolate.run(
+            () => 'data:image/jpeg;base64,${base64Encode(bytes)}',
+          );
         }
       }
     } catch (e) {
@@ -146,7 +151,7 @@ class FirebaseAuthRemoteDataSource implements AuthRemoteDataSource {
 
       final response = await http
           .get(url, headers: headers)
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 3));
 
       if (response.statusCode == 200 &&
           response.body.isNotEmpty &&
@@ -244,6 +249,14 @@ class FirebaseAuthRemoteDataSource implements AuthRemoteDataSource {
   }
 
   void _syncUserInBackground(User user, [UserEntity? existing]) async {
+    final now = DateTime.now();
+    if (_lastBgSyncUid == user.uid &&
+        _lastBgSyncAt != null &&
+        now.difference(_lastBgSyncAt!) < const Duration(seconds: 15)) {
+      return;
+    }
+    _lastBgSyncUid = user.uid;
+    _lastBgSyncAt = now;
     try {
       var data = await _readFromRealtimeDatabase(user.uid);
       if (data == null && firestore != null) {
@@ -288,6 +301,7 @@ class FirebaseAuthRemoteDataSource implements AuthRemoteDataSource {
 
   @override
   Future<UserEntity?> getCurrentUser() async {
+    await FirebaseBootstrap.ensureInitialized();
     final fa = auth;
     if (fa == null || fa.currentUser == null) return null;
     return await _fetchFullUser(fa.currentUser!);

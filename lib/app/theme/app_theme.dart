@@ -8,8 +8,14 @@ import 'theme_palette.dart';
 class AppTheme {
   AppTheme._();
 
+  static final Map<String, ThemeData> _lightCache = <String, ThemeData>{};
+  static final Map<String, ThemeData> _darkCache = <String, ThemeData>{};
+
   static ThemeData buildLightTheme(
       [ThemePreset preset = AppThemePresets.defaultIndigoGradient]) {
+    final cached = _lightCache[preset.id];
+    if (cached != null) return cached;
+
     final baseColorScheme = ColorScheme(
       brightness: Brightness.light,
       primary: preset.primaryColor,
@@ -34,7 +40,7 @@ class AppTheme {
       outlineVariant: AppColors.borderLight.withOpacity(0.5),
     );
 
-    return ThemeData(
+    final themeData = ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       colorScheme: baseColorScheme,
@@ -133,10 +139,15 @@ class AppTheme {
         },
       ),
     );
+    _lightCache[preset.id] = themeData;
+    return themeData;
   }
 
   static ThemeData buildDarkTheme(
       [ThemePreset preset = AppThemePresets.defaultIndigoGradient]) {
+    final cached = _darkCache[preset.id];
+    if (cached != null) return cached;
+
     final baseColorScheme = ColorScheme(
       brightness: Brightness.dark,
       primary: preset.primaryColor,
@@ -161,7 +172,7 @@ class AppTheme {
       outlineVariant: AppColors.darkBorder.withOpacity(0.5),
     );
 
-    return ThemeData(
+    final themeData = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: baseColorScheme,
@@ -236,6 +247,8 @@ class AppTheme {
         },
       ),
     );
+    _darkCache[preset.id] = themeData;
+    return themeData;
   }
 
   static ThemeData get lightTheme =>

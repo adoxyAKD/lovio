@@ -13,6 +13,7 @@ class MainActivity: FlutterActivity() {
     private var deepLinkChannel: MethodChannel? = null
     private var initialDeepLink: String? = null
     private var pendingDeepLink: String? = null
+    private var lastDeliveredDeepLink: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -28,13 +29,19 @@ class MainActivity: FlutterActivity() {
             when (call.method) {
                 "getInitialDeepLink" -> {
                     val link = initialDeepLink ?: pendingDeepLink
-                    // Clear after consumption so it doesn't trigger repeatedly on re-configuration
+                    // Mark delivered & clear so resume doesn't re-dispatch the same link
+                    if (!link.isNullOrEmpty()) {
+                        lastDeliveredDeepLink = link
+                    }
                     initialDeepLink = null
                     pendingDeepLink = null
                     result.success(link)
                 }
                 "getPendingDeepLink" -> {
                     val link = pendingDeepLink
+                    if (!link.isNullOrEmpty()) {
+                        lastDeliveredDeepLink = link
+                    }
                     pendingDeepLink = null
                     result.success(link)
                 }
@@ -75,6 +82,36 @@ class MainActivity: FlutterActivity() {
                         result.success(false)
                     }
                 }
+                "shareToApp" -> {
+                    val text = call.argument<String>("text") ?: ""
+                    val title = call.argument<String>("title") ?: "Share Card"
+                    val packages = call.argument<List<String>>("packages") ?: emptyList()
+                    var launchedPackage = false
+                    for (pkg in packages) {
+                        try {
+                            val candidate = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                `package` = pkg
+                                putExtra(Intent.EXTRA_TEXT, text)
+                            }
+                            if (candidate.resolveActivity(packageManager) != null) {
+                                startActivity(candidate)
+                                launchedPackage = true
+                                break
+                            }
+                        } catch (_: Exception) {}
+                    }
+                    if (!launchedPackage) {
+                        try {
+                            val fallbackIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, text)
+                            }
+                            startActivity(Intent.createChooser(fallbackIntent, title))
+                        } catch (_: Exception) {}
+                    }
+                    result.success(launchedPackage)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -93,6 +130,7 @@ class MainActivity: FlutterActivity() {
         val link = intent.dataString
         if (!link.isNullOrEmpty()) {
             pendingDeepLink = link
+            lastDeliveredDeepLink = link
             // Forward immediately to Flutter via channel
             deepLinkChannel?.invokeMethod("onDeepLink", link)
         }
@@ -100,10 +138,14 @@ class MainActivity: FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
-        // If an intent arrived while transitioning, ensure it is forwarded
+        // Only forward an undelivered deep link intent (avoid re-firing stale links on every resume)
         val link = intent?.dataString
-        if (!link.isNullOrEmpty() && link != initialDeepLink) {
+        if (!link.isNullOrEmpty() &&
+            link != initialDeepLink &&
+            link != lastDeliveredDeepLink
+        ) {
             pendingDeepLink = link
+            lastDeliveredDeepLink = link
             deepLinkChannel?.invokeMethod("onDeepLink", link)
         }
     }

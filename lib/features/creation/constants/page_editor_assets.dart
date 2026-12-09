@@ -60,44 +60,64 @@ class PageEditorAssets {
   };
 
   // ===========================================================================
-  // 2. ROMANTIC INSPIRATION PROMPTS (Write Screen Templates)
+  // 2. ROMANTIC INSPIRATION PROMPTS (Write Screen Templates - Strictly <= 500 chars)
   // ===========================================================================
   static const List<Map<String, String>> inspirationPrompts = [
     {
+      'category': 'Love & Vows',
       'label': '💌 Vows & Promises',
-      'title': 'My Vow To You',
+      'title': 'My Promise to You',
       'body':
-          'In your eyes, I found my home, and in your heart, I found my love. I promise to cherish every second we share together, through every season of life.',
+          'In your eyes, I found my home, and in your heart, I found my peace. Through quiet mornings and loud, imperfect days, I promise to keep choosing you, listening to you, and loving you gently.',
     },
     {
+      'category': 'Milestones',
       'label': '🌹 Happy Anniversary',
-      'title': 'Happy Anniversary My Love',
+      'title': 'Another Year With You',
       'body':
-          'Another year of laughing at silly jokes, creating unforgettable memories, and falling in love with you all over again every single morning.',
+          'Another year of inside jokes, quiet midnight talks, and memories I never want to forget. Thank you for turning ordinary days into my favorite moments just by being beside me.',
     },
     {
-      'label': '✨ Why I Love You',
-      'title': 'Reasons I Adore You',
+      'category': 'Love & Vows',
+      'label': '✨ Why I Adore You',
+      'title': 'Little Things I Love',
       'body':
-          'I love the way your eyes crinkle when you laugh, the warmth of your embrace, and the silent understanding we share without speaking a single word.',
+          'I love the way your eyes light up when you talk about things you care about, the warmth of your hand in mine, and the calm that settles over me the moment you walk into the room.',
     },
     {
-      'label': '🌅 When We First Met',
-      'title': 'The Day We Met',
+      'category': 'Milestones',
+      'label': '🌅 The Day We Met',
+      'title': 'Where It All Began',
       'body':
-          'I still remember the exact moment our eyes first met. The noise around us faded away, and right then I knew my life was about to change forever.',
+          'I still remember the exact moment our paths crossed. Everything noisy around us seemed to soften, and without knowing how, I just knew you were going to matter deeply to me.',
     },
     {
-      'label': '💫 Just Thinking of You',
-      'title': 'Thinking of You Always',
+      'category': 'Everyday Warmth',
+      'label': '💫 Just Because',
+      'title': 'On My Mind Today',
       'body':
-          'Just a little reminder today: you are my favorite thought, my deepest comfort, and the sweetest part of every single day.',
+          'No special occasion—just a gentle reminder that you are my favorite thought, my quietest comfort, and the brightest part of every single day I get to share with you.',
     },
     {
+      'category': 'Gratitude',
+      'label': '🤍 Thank You',
+      'title': 'Grateful for Your Heart',
+      'body':
+          'Thank you for your patience, your kindness, and the way you show up for me even on the hardest days. Having you in my corner makes life feel softer, braver, and endlessly warmer.',
+    },
+    {
+      'category': 'Missing You',
+      'label': '🌙 Across the Distance',
+      'title': 'Until I See You',
+      'body':
+          'Even when miles keep us apart tonight, you stay right here in everything I do. Counting down the moments until I get to hear your laugh up close again.',
+    },
+    {
+      'category': 'Everyday Warmth',
       'label': '🕊️ Forever & Always',
-      'title': 'Forever Beside You',
+      'title': 'Beside You Always',
       'body':
-          'Wherever this journey leads, I am grateful that my hand is in yours. You make every day warmer, kinder, and infinitely more beautiful.',
+          'Wherever life carries us next, I am deeply grateful that my hand is in yours. You make every chapter warmer, kinder, and more meaningful than I ever imagined.',
     },
   ];
 
@@ -168,6 +188,50 @@ class PageEditorAssets {
     PageGradientPreset(
       name: 'Emerald Luxury',
       colors: [0xFF134E5E, 0xFF71B280],
+    ),
+    PageGradientPreset(
+      name: 'Rose Quartz Silk',
+      colors: [0xFF5D1336, 0xFFD9468F],
+    ),
+    PageGradientPreset(
+      name: 'Velvet Bordeaux',
+      colors: [0xFF2B0718, 0xFF831843],
+    ),
+    PageGradientPreset(
+      name: 'Celestial Twilight',
+      colors: [0xFF0F172A, 0xFF4F46E5],
+    ),
+    PageGradientPreset(
+      name: 'Champagne Silk',
+      colors: [0xFFFDE68A, 0xFFF472B6],
+    ),
+    PageGradientPreset(
+      name: 'Moonlit Iris',
+      colors: [0xFF1E1B4B, 0xFF9333EA],
+    ),
+    PageGradientPreset(
+      name: 'Soft Aurora Glow',
+      colors: [0xFFFCE7F3, 0xFFE0E7FF],
+    ),
+    PageGradientPreset(
+      name: 'Cosmic Velvet',
+      colors: [0xFF0A0F2C, 0xFF1E1B4B],
+    ),
+    PageGradientPreset(
+      name: 'Midnight Noir Rose',
+      colors: [0xFF2D0A22, 0xFF4C0D38],
+    ),
+    PageGradientPreset(
+      name: 'Royal Plum Aura',
+      colors: [0xFF1F0933, 0xFF4C1D95],
+    ),
+    PageGradientPreset(
+      name: 'Golden Obsidian',
+      colors: [0xFF1E150B, 0xFF522D0D],
+    ),
+    PageGradientPreset(
+      name: 'Aurora Deep Sea',
+      colors: [0xFF061524, 0xFF154360],
     ),
   ];
 
@@ -240,10 +304,10 @@ class PageEditorAssets {
   // ===========================================================================
   // 7. DEFAULT TEXTS, TITLES & PLACEHOLDERS
   // ===========================================================================
-  static const String defaultPageTitle = 'My Cherished Page';
-  static const String defaultWriteTitleHint = 'e.g. Forever With You 💕';
+  static const String defaultPageTitle = 'A Note For You';
+  static const String defaultWriteTitleHint = 'Give this note a title...';
   static const String defaultWriteMessageHint =
-      'Write your poetry, vows, letter, or cherished memories here...\n\nYou can customize fonts, photos, stickers, and animated backgrounds on the next screen ✨';
+      'Write honestly from the heart—a memory that still makes you smile, what you cherish most about them, or a wish for tomorrow...';
   static const String defaultNewTextElement = 'Tap to edit message ✨';
   static const String emptyCanvasHint =
       'Canvas is clear\nTap tools below to add elements ✨';

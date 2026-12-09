@@ -1,605 +1,780 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/theme/app_shadows.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/animated_pressable.dart';
 import '../../domain/entities/page_document.dart';
-import '../screens/shared_card_viewer_screen.dart';
 import '../view_models/page_editor_view_model.dart';
 
+enum _BrandGlyphKind { whatsapp, instagram, telegram }
+
+/// Modern Luxury Sharing Bottom Sheet
+/// Features:
+///   - Compact Card Link box with animated Copy Link confirmation
+///   - Clean, compact editable message field (pre-filled with warm default)
+///   - Quick direct share tiles (WhatsApp, Instagram, Telegram)
+///   - Prominent bottom primary Share button opening the Android native share sheet
 class PageShareSheet extends ConsumerStatefulWidget {
+  static const String defaultShareMessage =
+      "Hey! I've created a little surprise just for you ❤️ Open this and make a special moment with me!";
+
   const PageShareSheet({super.key});
 
-  static void show(BuildContext context) {
-    showModalBottomSheet(
+  static bool _isSheetOpen = false;
+
+  static Future<void> show(BuildContext context) {
+    if (_isSheetOpen) return Future<void>.value();
+    _isSheetOpen = true;
+    return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.55),
       builder: (_) => const PageShareSheet(),
-    );
+    ).whenComplete(() {
+      _isSheetOpen = false;
+    });
   }
 
   @override
   ConsumerState<PageShareSheet> createState() => _PageShareSheetState();
 }
 
-class _PageShareSheetState extends ConsumerState<PageShareSheet> {
+class _PageShareSheetState extends ConsumerState<PageShareSheet>
+    with SingleTickerProviderStateMixin {
   static const _channel = MethodChannel('app.lovio/native_share');
+
+  late final AnimationController _entryController;
+  late final Animation<double> _fadeIn;
+  late final Animation<double> _scaleIn;
+  late final Animation<Offset> _slideUp;
+  late final TextEditingController _messageController;
+
   bool _isCopied = false;
-  bool _isFeedPosting = false;
+  bool _isSyncingLink = true;
+  bool _linkSynced = false;
+  String? _activeShareTarget;
+  Timer? _copiedResetTimer;
 
   @override
   void initState() {
     super.initState();
-    // Pre-sync page to cloud so recipients can immediately open it
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(pageEditorProvider.notifier).uploadForSharing();
-    });
-  }
-
-  void _copyLink(String link) {
-    Clipboard.setData(ClipboardData(text: link));
-    setState(() => _isCopied = true);
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _isCopied = false);
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Row(
-          children: [
-            Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-            SizedBox(width: 10),
-            Text('Link copied to clipboard! 📋✨'),
-          ],
-        ),
-        backgroundColor: context.lovioColors.accent,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
+    _entryController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+    )..forward();
+    _fadeIn = CurvedAnimation(parent: _entryController, curve: Curves.easeOut);
+    _scaleIn = Tween<double>(begin: 0.96, end: 1.0).animate(
+      CurvedAnimation(parent: _entryController, curve: Curves.easeOutCubic),
     );
-  }
+    _slideUp = Tween<Offset>(
+      begin: const Offset(0, 0.05),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(parent: _entryController, curve: Curves.easeOutCubic),
+    );
 
-  Future<void> _shareViaWhatsApp(PageDocument doc) async {
-    // Ensure uploaded to cloud
-    await ref.read(pageEditorProvider.notifier).uploadForSharing();
+    final doc = ref.read(pageEditorProvider).document;
+    final initialMsg = doc.shareConfig.customMessage.trim().isNotEmpty
+        ? doc.shareConfig.customMessage
+        : PageShareSheet.defaultShareMessage;
+    _messageController = TextEditingController(text: initialMsg);
 
-    final token = doc.shareToken;
-    final title = doc.title.isNotEmpty ? doc.title : 'A Romantic Card for You';
-
-    String preview = doc.writtenMessage.trim();
-    if (preview.isEmpty) {
-      for (final elem in doc.elements) {
-        if (elem.type == PageElementType.text &&
-            (elem.text?.trim().isNotEmpty ?? false)) {
-          preview = elem.text!.trim();
-          break;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      try {
+        final ok =
+            await ref.read(pageEditorProvider.notifier).uploadForSharing();
+        if (mounted) {
+          setState(() {
+            _isSyncingLink = false;
+            _linkSynced = ok;
+          });
         }
+      } catch (_) {
+        if (mounted) setState(() => _isSyncingLink = false);
       }
-    }
-    if (preview.length > 120) {
-      preview = '${preview.substring(0, 120)}...';
-    }
-
-    final webUrl = 'https://lovio-e5990.web.app/p/$token';
-    final appDeepLink = 'lovio://p/$token';
-
-    final message = '''
-💌 *$title* ✨
-${preview.isNotEmpty ? '\n"$preview"\n' : ''}
-💖 You received a special card on Lovio!
-
-👉 View Online (No app required):
-$webUrl
-
-📱 Or Open directly in Lovio App:
-$appDeepLink
-(Or enter Card Code: *$token* in Library ➔ Card Code 🔑)''';
-
-    Clipboard.setData(ClipboardData(text: message));
-
-    try {
-      await _channel.invokeMethod('shareWhatsApp', {
-        'text': message,
-      });
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-                'Sharing to WhatsApp... Message copied to clipboard! 💬'),
-            backgroundColor: const Color(0xFF25D366),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
-          ),
-        );
-      }
-    }
+    });
   }
 
-  Future<void> _shareNative(PageDocument doc) async {
-    await ref.read(pageEditorProvider.notifier).uploadForSharing();
+  @override
+  void dispose() {
+    _copiedResetTimer?.cancel();
+    _entryController.dispose();
+    _messageController.dispose();
+    super.dispose();
+  }
 
+  String _shareUrlFor(PageDocument doc) =>
+      'https://lovio-e5990.web.app/p/${doc.shareToken}';
+
+  String _resolvedMessage(PageDocument doc) {
+    final typed = _messageController.text.trim();
+    if (typed.isNotEmpty) return typed;
+    final saved = doc.shareConfig.customMessage.trim();
+    if (saved.isNotEmpty) return saved;
+    return PageShareSheet.defaultShareMessage;
+  }
+
+  String _buildShareMessage(PageDocument doc) {
     final token = doc.shareToken;
-    final title = doc.title.isNotEmpty ? doc.title : 'A Special Card for You';
-
-    final webUrl = 'https://lovio-e5990.web.app/p/$token';
+    final msg = _resolvedMessage(doc);
+    final headline = doc.title.trim().isNotEmpty
+        ? doc.title.trim()
+        : 'A Special Surprise For You';
+    final webUrl = _shareUrlFor(doc);
     final appDeepLink = 'lovio://p/$token';
 
-    final message = '''
-💌 *$title* ✨
-💖 You received a special card on Lovio!
+    return '''
+✨ *$headline*
 
-👉 View Online:
+$msg
+
+👉 Open Your Surprise:
 $webUrl
 
-📱 Or Open in Lovio App:
-$appDeepLink
-(Or enter Card Code: *$token* in Library ➔ Card Code 🔑)''';
-
-    Clipboard.setData(ClipboardData(text: message));
-
-    try {
-      await _channel.invokeMethod('shareText', {
-        'text': message,
-        'title': 'Share Lovio Card',
-      });
-    } catch (_) {
-      _copyLink(message);
-    }
+📱 In Lovio App:
+$appDeepLink''';
   }
 
-  Future<void> _postToFeed() async {
-    setState(() => _isFeedPosting = true);
-    final success =
-        await ref.read(pageEditorProvider.notifier).postToPublicFeed(ref);
-    if (mounted) {
-      setState(() => _isFeedPosting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
+  void _showStatusBanner(String text, {Color? accent}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
         SnackBar(
-          content: Text(success
-              ? 'Shared to Lovio Explore Feed! 🌟'
-              : 'Failed to share to feed.'),
-          backgroundColor: context.lovioColors.accent,
+          duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
+          backgroundColor: accent ?? const Color(0xFF0F172A),
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_rounded,
+                  color: Colors.white, size: 18),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
+  }
+
+  Future<void> _ensureUploadedQuickly() async {
+    if (_linkSynced) return;
+    try {
+      final ok = await ref
+          .read(pageEditorProvider.notifier)
+          .uploadForSharing()
+          .timeout(const Duration(milliseconds: 1200), onTimeout: () => false);
+      if (mounted && ok) {
+        setState(() {
+          _linkSynced = true;
+          _isSyncingLink = false;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _copyLink() async {
+    HapticFeedback.lightImpact();
+    final doc = ref.read(pageEditorProvider).document;
+    final url = _shareUrlFor(doc);
+    unawaited(Clipboard.setData(ClipboardData(text: url)).catchError((_) {}));
+    if (!mounted) return;
+    setState(() => _isCopied = true);
+    _showStatusBanner('Link copied to clipboard',
+        accent: const Color(0xFF059669));
+    _copiedResetTimer?.cancel();
+    _copiedResetTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _isCopied = false);
+    });
+    if (!_linkSynced) {
+      unawaited(_ensureUploadedQuickly());
     }
   }
 
-  void _openWebViewerDemo() {
-    final doc = ref.read(pageEditorProvider).document;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SharedCardViewerScreen(token: doc.shareToken),
-      ),
-    );
+  Future<void> _shareViaWhatsApp() async {
+    if (_activeShareTarget != null) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _activeShareTarget = 'whatsapp');
+    try {
+      await _ensureUploadedQuickly();
+      final doc = ref.read(pageEditorProvider).document;
+      final message = _buildShareMessage(doc);
+      unawaited(
+          Clipboard.setData(ClipboardData(text: message)).catchError((_) {}));
+      await _channel.invokeMethod('shareWhatsApp', {'text': message});
+    } catch (_) {
+      _showStatusBanner(
+        'WhatsApp unavailable — message & link copied',
+        accent: const Color(0xFF128C7E),
+      );
+    } finally {
+      if (mounted) setState(() => _activeShareTarget = null);
+    }
+  }
+
+  Future<void> _shareToTargetApp({
+    required String targetKey,
+    required List<String> packages,
+    required String appLabel,
+    required Color accentColor,
+  }) async {
+    if (_activeShareTarget != null) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _activeShareTarget = targetKey);
+    try {
+      await _ensureUploadedQuickly();
+      final doc = ref.read(pageEditorProvider).document;
+      final message = _buildShareMessage(doc);
+      unawaited(
+          Clipboard.setData(ClipboardData(text: message)).catchError((_) {}));
+
+      final launched = await _channel.invokeMethod<bool>('shareToApp', {
+        'packages': packages,
+        'text': message,
+        'title': 'Share via $appLabel',
+      });
+      if (launched != true) {
+        _showStatusBanner(
+          '$appLabel unavailable — opening share options',
+          accent: accentColor,
+        );
+      }
+    } catch (_) {
+      _showStatusBanner(
+        '$appLabel unavailable — message & link copied',
+        accent: accentColor,
+      );
+    } finally {
+      if (mounted) setState(() => _activeShareTarget = null);
+    }
+  }
+
+  Future<void> _openNativeShareSheet() async {
+    if (_activeShareTarget != null) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _activeShareTarget = 'native');
+    try {
+      await _ensureUploadedQuickly();
+      final doc = ref.read(pageEditorProvider).document;
+      final message = _buildShareMessage(doc);
+      unawaited(
+          Clipboard.setData(ClipboardData(text: message)).catchError((_) {}));
+
+      try {
+        await _channel.invokeMethod('shareText', {
+          'text': message,
+          'title': 'Share Lovio Card',
+        });
+      } catch (_) {
+        _showStatusBanner('Message & link copied to share');
+      }
+    } finally {
+      if (mounted) setState(() => _activeShareTarget = null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final lovio = context.lovioColors;
-    final state = ref.watch(pageEditorProvider);
-    final doc = state.document;
-    final shareUrl = 'https://lovio-e5990.web.app/p/${doc.shareToken}';
+    final doc = ref.watch(pageEditorProvider.select((s) => s.document));
+    final notifier = ref.read(pageEditorProvider.notifier);
+    final shareUrl = _shareUrlFor(doc);
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final safeBottom = MediaQuery.of(context).padding.bottom;
+    final screenH = MediaQuery.of(context).size.height;
+    final currentText = _messageController.text;
+    final showReset = currentText.trim() != PageShareSheet.defaultShareMessage;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        16,
-        24,
-        MediaQuery.of(context).viewInsets.bottom + 28,
-      ),
-      decoration: BoxDecoration(
-        color: lovio.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: AppShadows.floating,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Drag Handle
-          Center(
-            child: Container(
-              width: 44,
-              height: 5,
-              decoration: BoxDecoration(
-                color: lovio.border,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // Header
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  gradient: lovio.primaryGradient,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.share_rounded,
-                    color: Colors.white, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Share & Publish Page',
-                      style: AppTextStyles.headlineSmall(
-                          color: lovio.textPrimary),
-                    ),
-                    Text(
-                      'Anyone with the link can view with animations without logging in ✨',
-                      style:
-                          AppTextStyles.bodySmall(color: lovio.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          // Generated Link Card
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    return SlideTransition(
+      position: _slideUp,
+      child: ScaleTransition(
+        scale: _scaleIn,
+        alignment: Alignment.bottomCenter,
+        child: FadeTransition(
+          opacity: _fadeIn,
+          child: Container(
+            constraints: BoxConstraints(maxHeight: screenH * 0.88),
             decoration: BoxDecoration(
-              color: lovio.background,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: lovio.border),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  lovio.surface,
+                  Color.lerp(lovio.surface, lovio.background, 0.45) ??
+                      lovio.surface,
+                ],
+              ),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(32)),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.55),
+                width: 1.2,
+              ),
+              boxShadow: AppShadows.floating,
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.link_rounded, color: lovio.accent, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    shareUrl,
-                    style: AppTextStyles.labelMedium(color: lovio.textPrimary),
-                    overflow: TextOverflow.ellipsis,
+                const SizedBox(height: 10),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: lovio.border.withOpacity(0.9),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                AnimatedPressable(
-                  onPressed: () => _copyLink(shareUrl),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: _isCopied
-                          ? const Color(0xFF4CAF50)
-                          : lovio.accent.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+
+                Flexible(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          _isCopied ? Icons.check : Icons.copy_rounded,
-                          size: 14,
-                          color: _isCopied ? Colors.white : lovio.accent,
+                        // 1. Clean Header
+                        Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                gradient: lovio.primaryGradient,
+                                shape: BoxShape.circle,
+                                boxShadow: lovio.glow,
+                              ),
+                              child: const Icon(
+                                Icons.ios_share_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Text(
+                                'Share Card',
+                                style: GoogleFonts.playfairDisplay(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  color: lovio.textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            _LinkSyncPill(
+                              isSyncing: _isSyncingLink,
+                              isSynced: _linkSynced,
+                              accent: lovio.accent,
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _isCopied ? 'Copied' : 'Copy',
-                          style: AppTextStyles.labelSmall(
-                            color: _isCopied ? Colors.white : lovio.accent,
+
+                        const SizedBox(height: 14),
+
+                        // 2. Compact Luminous Card Link + Copy Link
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 240),
+                          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                          decoration: BoxDecoration(
+                            color: _isCopied
+                                ? const Color(0xFF10B981).withOpacity(0.08)
+                                : lovio.background,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: _isCopied
+                                  ? const Color(0xFF10B981).withOpacity(0.55)
+                                  : lovio.accent.withOpacity(0.22),
+                              width: 1.2,
+                            ),
                           ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: (_isCopied
+                                          ? const Color(0xFF10B981)
+                                          : lovio.accent)
+                                      .withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                child: Icon(
+                                  _isCopied
+                                      ? Icons.check_rounded
+                                      : Icons.link_rounded,
+                                  size: 17,
+                                  color: _isCopied
+                                      ? const Color(0xFF10B981)
+                                      : lovio.accent,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Card Link',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: lovio.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 1),
+                                    SelectableText(
+                                      shareUrl,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: lovio.textPrimary,
+                                      ),
+                                      maxLines: 1,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              AnimatedPressable(
+                                onPressed: _copyLink,
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 220),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 9),
+                                  decoration: BoxDecoration(
+                                    gradient: _isCopied
+                                        ? const LinearGradient(
+                                            colors: [
+                                              Color(0xFF10B981),
+                                              Color(0xFF059669),
+                                            ],
+                                          )
+                                        : lovio.primaryGradient,
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 180),
+                                    child: Row(
+                                      key: ValueKey<bool>(_isCopied),
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          _isCopied
+                                              ? Icons.check_rounded
+                                              : Icons.copy_rounded,
+                                          size: 14,
+                                          color: Colors.white,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          _isCopied ? 'Copied' : 'Copy Link',
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        // 3. Compact Editable Sharing Message
+                        Row(
+                          children: [
+                            Text(
+                              'Message',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: lovio.textSecondary,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (showReset)
+                              GestureDetector(
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  _messageController.text =
+                                      PageShareSheet.defaultShareMessage;
+                                  notifier.updateShareConfig(
+                                    doc.shareConfig.copyWith(
+                                      customMessage:
+                                          PageShareSheet.defaultShareMessage,
+                                    ),
+                                  );
+                                  setState(() {});
+                                },
+                                child: Text(
+                                  'Reset',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: lovio.accent,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _messageController,
+                          maxLength: 200,
+                          minLines: 1,
+                          maxLines: 2,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.35,
+                            color: lovio.textPrimary,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Add a personal note with your link...',
+                            counterText: '',
+                            filled: true,
+                            fillColor: lovio.background,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: BorderSide(color: lovio.border),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: BorderSide(color: lovio.border),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide:
+                                  BorderSide(color: lovio.accent, width: 1.4),
+                            ),
+                          ),
+                          onChanged: (val) {
+                            notifier.updateShareConfig(
+                              doc.shareConfig.copyWith(customMessage: val),
+                            );
+                            setState(() {});
+                          },
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        // 4. Supported Quick Share Apps (WhatsApp, Instagram, Telegram)
+                        Text(
+                          'Quick Send',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: lovio.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _NextGenAppTile(
+                                label: 'WhatsApp',
+                                glyph: _BrandGlyphKind.whatsapp,
+                                gradient: const [
+                                  Color(0xFF25D366),
+                                  Color(0xFF128C7E),
+                                ],
+                                isLoading: _activeShareTarget == 'whatsapp',
+                                onTap: _shareViaWhatsApp,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _NextGenAppTile(
+                                label: 'Instagram',
+                                glyph: _BrandGlyphKind.instagram,
+                                gradient: const [
+                                  Color(0xFFF58529),
+                                  Color(0xFFDD2A7B),
+                                  Color(0xFF8134AF),
+                                ],
+                                isLoading: _activeShareTarget == 'instagram',
+                                onTap: () => _shareToTargetApp(
+                                  targetKey: 'instagram',
+                                  packages: const ['com.instagram.android'],
+                                  appLabel: 'Instagram',
+                                  accentColor: const Color(0xFFDD2A7B),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _NextGenAppTile(
+                                label: 'Telegram',
+                                glyph: _BrandGlyphKind.telegram,
+                                gradient: const [
+                                  Color(0xFF38BDF8),
+                                  Color(0xFF229ED9),
+                                ],
+                                isLoading: _activeShareTarget == 'telegram',
+                                onTap: () => _shareToTargetApp(
+                                  targetKey: 'telegram',
+                                  packages: const [
+                                    'org.telegram.messenger',
+                                    'org.telegram.messenger.web',
+                                    'org.thunderdog.challegram',
+                                  ],
+                                  appLabel: 'Telegram',
+                                  accentColor: const Color(0xFF229ED9),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
 
-          const SizedBox(height: 12),
-
-          // Card Code Pill
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: lovio.background,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: lovio.border),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.key_rounded, color: lovio.accent, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  'Card Code:',
-                  style: AppTextStyles.labelSmall(color: lovio.textSecondary),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  doc.shareToken,
-                  style: GoogleFonts.firaCode(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: lovio.accent,
+                // 5. Normal Prominent Share Button (Opens Android Native Share Sheet)
+                Container(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    10,
+                    20,
+                    bottomInset + safeBottom + 16,
                   ),
-                ),
-                const Spacer(),
-                Text(
-                  'Opens in Lovio app',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: lovio.textSecondary.withOpacity(0.7),
+                  decoration: BoxDecoration(
+                    color: lovio.surface,
+                    border: Border(
+                      top: BorderSide(color: lovio.border.withOpacity(0.55)),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Surprise Opening Style Selector (Visual, Playful & Interactive Card Carousel)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: lovio.background,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: lovio.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        gradient: lovio.primaryGradient,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.auto_awesome_rounded,
-                          color: Colors.white, size: 14),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Surprise Opening Style',
-                      style: AppTextStyles.labelMedium(color: lovio.textPrimary)
-                          .copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: lovio.accent.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '${doc.openingStyle.emoji} ${doc.openingStyle.label}',
-                        style: AppTextStyles.labelSmall(color: lovio.accent),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  child: Row(
-                    children: OpeningRevealStyle.values.map((style) {
-                      final isSelected = style == doc.openingStyle;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 10),
-                        child: AnimatedPressable(
-                          onPressed: () {
-                            ref
-                                .read(pageEditorProvider.notifier)
-                                .setOpeningStyle(style);
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOut,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? lovio.accent.withOpacity(0.12)
-                                  : lovio.surface,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: isSelected
-                                    ? lovio.accent
-                                    : lovio.border,
-                                width: isSelected ? 2 : 1,
-                              ),
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                        color:
-                                            lovio.accent.withOpacity(0.25),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ]
-                                  : AppShadows.softCard,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(style.emoji,
-                                    style: const TextStyle(fontSize: 20)),
-                                const SizedBox(width: 8),
-                                Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: AnimatedPressable(
+                      onPressed: _activeShareTarget == 'native'
+                          ? null
+                          : _openNativeShareSheet,
+                      child: Container(
+                        height: 52,
+                        decoration: BoxDecoration(
+                          gradient: lovio.primaryGradient,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: lovio.glow,
+                        ),
+                        child: Center(
+                          child: _activeShareTarget == 'native'
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
+                                    Icon(Icons.ios_share_rounded,
+                                        color: Colors.white, size: 19),
+                                    SizedBox(width: 8),
                                     Text(
-                                      style.label,
+                                      'Share',
                                       style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: isSelected
-                                            ? FontWeight.bold
-                                            : FontWeight.w600,
-                                        color: isSelected
-                                            ? lovio.accent
-                                            : lovio.textPrimary,
-                                      ),
-                                    ),
-                                    Text(
-                                      isSelected ? 'Selected' : 'Interactive',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: isSelected
-                                            ? lovio.accent.withOpacity(0.8)
-                                            : lovio.textSecondary
-                                                .withOpacity(0.6),
+                                        color: Colors.white,
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.3,
                                       ),
                                     ),
                                   ],
                                 ),
-                              ],
-                            ),
-                          ),
                         ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          // Link Active Switch (Revoke Link Control)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: lovio.background,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: lovio.border),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  doc.isShareable
-                      ? Icons.lock_open_rounded
-                      : Icons.lock_outline_rounded,
-                  color: doc.isShareable
-                      ? const Color(0xFF10B981)
-                      : Colors.orange,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    doc.isShareable
-                        ? 'Link is Active (Publicly viewable)'
-                        : 'Link Revoked (Private only to you)',
-                    style:
-                        AppTextStyles.labelMedium(color: lovio.textPrimary),
-                  ),
-                ),
-                Switch.adaptive(
-                  value: doc.isShareable,
-                  activeColor: lovio.accent,
-                  onChanged: (val) {
-                    ref
-                        .read(pageEditorProvider.notifier)
-                        .toggleShareable(val);
-                  },
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 18),
-
-          // Modern Sharing Cards Row
-          Row(
-            children: [
-              Expanded(
-                child: _ShareOptionTile(
-                  icon: Icons.chat_bubble_rounded,
-                  iconGradient: const LinearGradient(
-                    colors: [Color(0xFF25D366), Color(0xFF128C7E)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  label: 'WhatsApp',
-                  subtitle: 'Direct Chat',
-                  badge: 'Instant',
-                  onTap: () => _shareViaWhatsApp(doc),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ShareOptionTile(
-                  icon: Icons.share_rounded,
-                  iconGradient: lovio.primaryGradient,
-                  label: 'Share',
-                  subtitle: 'Any App',
-                  badge: 'All Apps',
-                  onTap: () => _shareNative(doc),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ShareOptionTile(
-                  icon: Icons.travel_explore_rounded,
-                  iconGradient: const LinearGradient(
-                    colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  label: 'Explore',
-                  subtitle: 'Public Feed',
-                  badge: 'Community',
-                  isLoading: _isFeedPosting,
-                  onTap: _postToFeed,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 18),
-
-          // Simulated Web Viewer Demo Button
-          SizedBox(
-            width: double.infinity,
-            child: AnimatedPressable(
-              onPressed: _openWebViewerDemo,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: lovio.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                      color: lovio.accent.withOpacity(0.5), width: 1.5),
-                  boxShadow: AppShadows.softCard,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.open_in_browser_rounded,
-                        color: lovio.accent, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Preview Recipient Web Viewer 🌐',
-                      style: AppTextStyles.labelLarge(color: lovio.accent),
+                      ),
                     ),
-                  ],
+                  ),
                 ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LinkSyncPill extends StatelessWidget {
+  final bool isSyncing;
+  final bool isSynced;
+  final Color accent;
+
+  const _LinkSyncPill({
+    required this.isSyncing,
+    required this.isSynced,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeColor = isSynced ? const Color(0xFF10B981) : accent;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: activeColor.withOpacity(0.11),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: activeColor.withOpacity(0.28)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isSyncing)
+            SizedBox(
+              width: 10,
+              height: 10,
+              child: CircularProgressIndicator(
+                strokeWidth: 1.8,
+                color: accent,
               ),
+            )
+          else
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: activeColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+          const SizedBox(width: 5),
+          Text(
+            isSyncing
+                ? 'Syncing'
+                : isSynced
+                    ? 'Live'
+                    : 'Ready',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: activeColor,
             ),
           ),
         ],
@@ -608,21 +783,17 @@ $appDeepLink
   }
 }
 
-class _ShareOptionTile extends StatelessWidget {
-  final IconData icon;
-  final LinearGradient iconGradient;
+class _NextGenAppTile extends StatelessWidget {
   final String label;
-  final String subtitle;
-  final String badge;
+  final _BrandGlyphKind glyph;
+  final List<Color> gradient;
   final VoidCallback onTap;
   final bool isLoading;
 
-  const _ShareOptionTile({
-    required this.icon,
-    required this.iconGradient,
+  const _NextGenAppTile({
     required this.label,
-    required this.subtitle,
-    required this.badge,
+    required this.glyph,
+    required this.gradient,
     required this.onTap,
     this.isLoading = false,
   });
@@ -630,68 +801,141 @@ class _ShareOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lovio = context.lovioColors;
+    final glowColor = gradient.first;
 
     return AnimatedPressable(
       onPressed: isLoading ? null : onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
         decoration: BoxDecoration(
           color: lovio.background,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: lovio.border),
-          boxShadow: AppShadows.softCard,
+          border: Border.all(color: lovio.border.withOpacity(0.85)),
+          boxShadow: [
+            BoxShadow(
+              color: glowColor.withOpacity(0.08),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
-        child: Column(
-          children: [
-            if (isLoading)
-              SizedBox(
-                height: 36,
-                width: 36,
-                child: Center(
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: lovio.accent,
-                    ),
-                  ),
-                ),
-              )
-            else
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  gradient: iconGradient,
-                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: gradient,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
                   boxShadow: [
                     BoxShadow(
-                      color: iconGradient.colors.first.withOpacity(0.3),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
+                      color: glowColor.withOpacity(0.32),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
-                child: Icon(icon, color: Colors.white, size: 18),
+                child: Center(
+                  child: isLoading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : CustomPaint(
+                          size: const Size(20, 20),
+                          painter: _BrandAppGlyphPainter(glyph),
+                        ),
+                ),
               ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: AppTextStyles.labelMedium(color: lovio.textPrimary)
-                  .copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 10,
-                color: lovio.textSecondary.withOpacity(0.7),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: lovio.textPrimary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+class _BrandAppGlyphPainter extends CustomPainter {
+  final _BrandGlyphKind kind;
+
+  _BrandAppGlyphPainter(this.kind);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final stroke = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final fill = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+
+    switch (kind) {
+      case _BrandGlyphKind.whatsapp:
+        final center = Offset(w * 0.5, h * 0.47);
+        final r = w * 0.4;
+        final bubble = Path()
+          ..addArc(Rect.fromCircle(center: center, radius: r), 2.35, 5.45)
+          ..lineTo(w * 0.14, h * 0.88)
+          ..close();
+        canvas.drawPath(bubble, stroke);
+        final handset = Path()
+          ..moveTo(w * 0.36, h * 0.35)
+          ..quadraticBezierTo(w * 0.38, h * 0.57, w * 0.63, h * 0.58);
+        canvas.drawPath(handset, stroke);
+        break;
+
+      case _BrandGlyphKind.instagram:
+        final box = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.12, h * 0.12, w * 0.76, h * 0.76),
+          Radius.circular(w * 0.22),
+        );
+        canvas.drawRRect(box, stroke);
+        canvas.drawCircle(Offset(w * 0.5, h * 0.5), w * 0.19, stroke);
+        canvas.drawCircle(Offset(w * 0.72, h * 0.28), w * 0.05, fill);
+        break;
+
+      case _BrandGlyphKind.telegram:
+        final plane = Path()
+          ..moveTo(w * 0.9, h * 0.18)
+          ..lineTo(w * 0.12, h * 0.48)
+          ..lineTo(w * 0.42, h * 0.58)
+          ..lineTo(w * 0.74, h * 0.34)
+          ..lineTo(w * 0.5, h * 0.64)
+          ..lineTo(w * 0.74, h * 0.84)
+          ..close();
+        canvas.drawPath(plane, fill);
+        break;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BrandAppGlyphPainter old) =>
+      old.kind != kind;
+}

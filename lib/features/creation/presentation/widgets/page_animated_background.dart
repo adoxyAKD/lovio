@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../domain/entities/page_document.dart';
 
@@ -19,20 +23,132 @@ class PageAnimatedBackground extends StatefulWidget {
 class _PageAnimatedBackgroundState extends State<PageAnimatedBackground>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
+  Uint8List? _cachedMemoryBytes;
+  String? _cachedImagePath;
 
   @override
   void initState() {
     super.initState();
+    final speed = widget.config.animationSpeed.clamp(0.5, 2.0);
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 10),
-    )..repeat();
+      duration: Duration(milliseconds: (10000 / speed).round()),
+    );
+    _syncParticleAnimation();
+    _syncDecodedBackgroundImage();
+  }
+
+  void _syncParticleAnimation() {
+    final hasAnimation = widget.config.animationEffect != BackgroundAnimationEffect.none;
+    if (hasAnimation && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!hasAnimation && _controller.isAnimating) {
+      _controller.stop();
+    }
+  }
+
+  void _syncDecodedBackgroundImage() {
+    final path = widget.config.imagePath;
+    if (path == _cachedImagePath) return;
+    _cachedImagePath = path;
+
+    if (path != null && path.startsWith('data:image')) {
+      try {
+        final commaIdx = path.indexOf(',');
+        final base64Data = commaIdx != -1 ? path.substring(commaIdx + 1) : path;
+        _cachedMemoryBytes = base64Decode(base64Data);
+      } catch (_) {
+        _cachedMemoryBytes = null;
+      }
+    } else {
+      _cachedMemoryBytes = null;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PageAnimatedBackground oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.config.animationSpeed != widget.config.animationSpeed) {
+      final speed = widget.config.animationSpeed.clamp(0.5, 2.0);
+      _controller.duration = Duration(milliseconds: (10000 / speed).round());
+      if (_controller.isAnimating) {
+        _controller.repeat();
+      }
+    }
+    if (oldWidget.config.animationEffect != widget.config.animationEffect) {
+      _syncParticleAnimation();
+    }
+    if (oldWidget.config.imagePath != widget.config.imagePath) {
+      _syncDecodedBackgroundImage();
+    }
   }
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Widget _buildBackgroundImage(PageBackgroundConfig config) {
+    final path = config.imagePath;
+    if (path == null || path.isEmpty) return const SizedBox.shrink();
+
+    final fit = config.imageFit == 'contain' ? BoxFit.contain : BoxFit.cover;
+    final align = Alignment(
+      -config.imageOffsetX.clamp(-1.0, 1.0),
+      -config.imageOffsetY.clamp(-1.0, 1.0),
+    );
+
+    Widget img;
+    if (_cachedMemoryBytes != null) {
+      img = Image.memory(
+        _cachedMemoryBytes!,
+        fit: fit,
+        alignment: align,
+        gaplessPlayback: true,
+        cacheWidth: 1080,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      );
+    } else if (path.startsWith('http://') || path.startsWith('https://')) {
+      img = Image.network(
+        path,
+        fit: fit,
+        alignment: align,
+        gaplessPlayback: true,
+        cacheWidth: 1080,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      );
+    } else {
+      final file = File(path);
+      if (file.existsSync()) {
+        img = Image.file(
+          file,
+          fit: fit,
+          alignment: align,
+          gaplessPlayback: true,
+          cacheWidth: 1080,
+          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+        );
+      } else {
+        return const SizedBox.shrink();
+      }
+    }
+
+    final scale = config.imageScale.clamp(1.0, 3.0);
+    if ((scale - 1.0).abs() > 0.001) {
+      img = Transform.scale(
+        scale: scale,
+        alignment: align,
+        child: img,
+      );
+    }
+
+    return Positioned.fill(
+      child: Opacity(
+        opacity: config.imageOpacity.clamp(0.0, 1.0),
+        child: ClipRect(child: img),
+      ),
+    );
   }
 
   @override
@@ -47,37 +163,241 @@ class _PageAnimatedBackgroundState extends State<PageAnimatedBackground>
     } else {
       decoration = BoxDecoration(
         gradient: LinearGradient(
-          colors: config.gradientColors.map((c) => Color(c)).toList(),
+          colors: config.gradientColors.isNotEmpty
+              ? config.gradientColors.map((c) => Color(c)).toList()
+              : const [Color(0xFFF6B8C8), Color(0xFFEC8FA8)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       );
     }
 
-    final hasAnimation = config.type == PageBackgroundType.animated ||
-        config.animationEffect != BackgroundAnimationEffect.none;
+    final hasAnimation = config.animationEffect != BackgroundAnimationEffect.none;
+    final blurSigma = config.blurSigma.clamp(0.0, 24.0);
+    final hasBlur = blurSigma > 0.1;
+    final glowLevel = config.ambientGlowIntensity.clamp(0.0, 1.0);
+    final overlayStyle = config.backgroundOverlayStyle;
 
-    return Container(
-      decoration: decoration,
+    final Color accentHue = config.ambientGlowColor != null
+        ? Color(config.ambientGlowColor!)
+        : (config.type == PageBackgroundType.solid
+            ? Color(config.solidColor)
+            : (config.gradientColors.isNotEmpty
+                ? Color(config.gradientColors.first)
+                : const Color(0xFFFF4B8B)));
+
+    // Static background layer (cached in RepaintBoundary so particle ticks do not re-blur)
+    Widget backdropLayer = Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(decoration: decoration),
+        if (!config.hasBackgroundImage && hasBlur) ...[
+          Positioned(
+            top: -40,
+            left: -30,
+            width: 240,
+            height: 240,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withOpacity(0.45),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -50,
+            right: -30,
+            width: 260,
+            height: 260,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    (config.type == PageBackgroundType.solid
+                            ? Color(config.solidColor)
+                            : Color(config.gradientColors.last))
+                        .withOpacity(0.55),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+        if (config.hasBackgroundImage) _buildBackgroundImage(config),
+      ],
+    );
+
+    if (hasBlur) {
+      backdropLayer = ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(
+          sigmaX: blurSigma,
+          sigmaY: blurSigma,
+          tileMode: TileMode.clamp,
+        ),
+        child: backdropLayer,
+      );
+    }
+
+    return ClipRect(
       child: Stack(
         fit: StackFit.expand,
         children: [
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  backdropLayer,
+                  if (glowLevel > 0.02) ...[
+                    IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(-0.55, -0.65),
+                            radius: 1.05,
+                            colors: [
+                              Colors.white.withOpacity(0.24 * glowLevel),
+                              accentHue.withOpacity(0.16 * glowLevel),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(0.15, 0.25),
+                            radius: 0.92,
+                            colors: [
+                              accentHue.withOpacity(0.24 * glowLevel),
+                              Colors.white.withOpacity(0.08 * glowLevel),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (overlayStyle != 'none')
+                    IgnorePointer(
+                      child: _buildSurfaceOverlay(overlayStyle, glowLevel, accentHue),
+                    ),
+                ],
+              ),
+            ),
+          ),
           if (hasAnimation)
-            AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) {
-                return CustomPaint(
-                  painter: _BackgroundParticlePainter(
-                    effect: config.animationEffect,
-                    progress: _controller.value,
-                  ),
-                );
-              },
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, _) {
+                    return CustomPaint(
+                      painter: _BackgroundParticlePainter(
+                        effect: config.animationEffect,
+                        progress: _controller.value,
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
           if (widget.child != null) widget.child!,
         ],
       ),
     );
+  }
+
+  Widget _buildSurfaceOverlay(
+      String overlayStyle, double glowLevel, Color accentHue) {
+    final g = (0.35 + glowLevel * 0.65).clamp(0.0, 1.0);
+    switch (overlayStyle) {
+      case 'romanticAura':
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(0.55, 0.7),
+              radius: 1.0,
+              colors: [
+                const Color(0xFFFF4B8B).withOpacity(0.24 * g),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        );
+      case 'starlightHalo':
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(0.0, -0.75),
+              radius: 0.95,
+              colors: [
+                const Color(0xFFBAE6FD).withOpacity(0.26 * g),
+                const Color(0xFF818CF8).withOpacity(0.1 * g),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        );
+      case 'goldenRim':
+        return Padding(
+          padding: const EdgeInsets.all(10),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: const Color(0xFFFDE68A).withOpacity(0.55 * g),
+                width: 1.4,
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(0xFFFEF3C7).withOpacity(0.14 * g),
+                  Colors.transparent,
+                  const Color(0xFFFDE68A).withOpacity(0.12 * g),
+                ],
+              ),
+            ),
+          ),
+        );
+      case 'frostedVignette':
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              radius: 0.95,
+              colors: [
+                Colors.transparent,
+                Colors.black.withOpacity(0.22 * g),
+              ],
+            ),
+          ),
+        );
+      case 'softSilk':
+      default:
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(0.18 * g),
+                Colors.transparent,
+                accentHue.withOpacity(0.12 * g),
+              ],
+            ),
+          ),
+        );
+    }
   }
 }
 
@@ -277,22 +597,40 @@ class _BackgroundParticlePainter extends CustomPainter {
   }
 
   void _paintBubbles(Canvas canvas, Size size) {
-    final paint = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5;
-
     for (final p in _hearts) {
-      final currentY = (1.1 - ((p.y + progress * p.speed * 0.7) % 1.2)) * size.height;
+      final currentY =
+          (1.1 - ((p.y + progress * p.speed * 0.7) % 1.2)) * size.height;
       final sway = math.sin(progress * math.pi * 2 + p.phase) * 14.0;
       final currentX = ((p.x * size.width + sway) % size.width);
       final r = p.size * 0.9;
+      final center = Offset(currentX, currentY);
 
-      paint.color = Colors.white.withOpacity(0.4);
-      canvas.drawCircle(Offset(currentX, currentY), r, paint);
-
-      // Bubble highlight
-      final highlightPaint = Paint()
-        ..color = Colors.white.withOpacity(0.6)
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(Offset(currentX - r * 0.35, currentY - r * 0.35), r * 0.22, highlightPaint);
+      canvas.drawCircle(
+        center,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.35, -0.35),
+            colors: [
+              Colors.white.withOpacity(0.32),
+              Colors.white.withOpacity(0.06),
+              const Color(0xFFFBCFE8).withOpacity(0.24),
+            ],
+          ).createShader(Rect.fromCircle(center: center, radius: r)),
+      );
+      canvas.drawCircle(
+        center,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = Colors.white.withOpacity(0.42),
+      );
+      canvas.drawCircle(
+        Offset(currentX - r * 0.34, currentY - r * 0.34),
+        r * 0.2,
+        Paint()..color = Colors.white.withOpacity(0.7),
+      );
     }
   }
 

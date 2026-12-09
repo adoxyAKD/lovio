@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../app/config/app_config.dart';
@@ -53,21 +54,44 @@ class CreationsState {
 class CreationsNotifier extends StateNotifier<CreationsState> {
   final CreationsRepository _repository;
   final Uuid _uuid = const Uuid();
+  StreamSubscription<List<CreationDocument>>? _creationsSub;
+  Future<void>? _inFlightLoad;
 
   CreationsNotifier(this._repository) : super(const CreationsState()) {
-    loadCreations();
-    _repository.watchCreations().listen((items) {
-      state = state.copyWith(items: items);
+    _creationsSub = _repository.watchCreations().listen((items) {
+      if (mounted) {
+        state = state.copyWith(items: items);
+      }
     });
+    loadCreations();
   }
 
-  Future<void> loadCreations() async {
+  @override
+  void dispose() {
+    _creationsSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> loadCreations() {
+    if (_inFlightLoad != null) return _inFlightLoad!;
+    _inFlightLoad = _loadInternal();
+    return _inFlightLoad!;
+  }
+
+  Future<void> _loadInternal() async {
+    if (!mounted) return;
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final items = await _repository.getCreations();
-      state = state.copyWith(items: items, isLoading: false);
+      if (mounted) {
+        state = state.copyWith(items: items, isLoading: false);
+      }
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      if (mounted) {
+        state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      }
+    } finally {
+      _inFlightLoad = null;
     }
   }
 

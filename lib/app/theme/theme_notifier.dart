@@ -37,6 +37,7 @@ class ThemeNotifier extends StateNotifier<ThemeState> {
   ThemeNotifier({
     ThemePreset initialPreset = AppThemePresets.defaultIndigoGradient,
     ThemeMode initialMode = ThemeMode.light,
+    bool skipInitialLoad = false,
   }) : super(
           ThemeState(
             currentPreset: initialPreset,
@@ -44,18 +45,24 @@ class ThemeNotifier extends StateNotifier<ThemeState> {
             themeMode: initialMode,
           ),
         ) {
-    loadSavedTheme();
+    if (!skipInitialLoad) {
+      loadSavedTheme();
+    }
   }
 
   Future<void> loadSavedTheme() async {
-    final presetId = await ThemePreferences.getSavedPresetId();
-    final mode = await ThemePreferences.getSavedThemeMode();
-    final preset = AppThemePresets.findById(presetId);
+    final initial = await ThemePreferences.loadInitial();
+    final preset = AppThemePresets.findById(initial.presetId);
+    if (!mounted) return;
+    if (state.currentPreset.id == preset.id &&
+        state.themeMode == initial.themeMode) {
+      return;
+    }
 
     state = state.copyWith(
       currentPreset: preset,
       previewPreset: preset,
-      themeMode: mode,
+      themeMode: initial.themeMode,
       isPreviewing: false,
     );
   }
@@ -110,12 +117,18 @@ final initialThemeModeProvider = Provider<ThemeMode>((ref) {
   return ThemeMode.light;
 });
 
+final hasPreloadedThemeProvider = Provider<bool>((ref) {
+  return false;
+});
+
 final themeProvider = StateNotifierProvider<ThemeNotifier, ThemeState>((ref) {
   final initialPreset = ref.watch(initialThemePresetProvider);
   final initialMode = ref.watch(initialThemeModeProvider);
+  final skipInitialLoad = ref.watch(hasPreloadedThemeProvider);
   return ThemeNotifier(
     initialPreset: initialPreset,
     initialMode: initialMode,
+    skipInitialLoad: skipInitialLoad,
   );
 });
 

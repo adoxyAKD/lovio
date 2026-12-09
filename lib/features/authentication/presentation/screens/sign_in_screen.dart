@@ -149,9 +149,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(20),
                         child: Image.asset(
-                          'assets/images/app_logo.png',
+                          'assets/images/app_logo_small.png',
                           width: 76,
                           height: 76,
+                          cacheWidth: 228,
+                          cacheHeight: 228,
                           fit: BoxFit.cover,
                         ),
                       ),

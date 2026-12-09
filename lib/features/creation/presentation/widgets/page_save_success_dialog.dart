@@ -9,7 +9,13 @@ import '../../../../core/widgets/animated_pressable.dart';
 import 'page_share_sheet.dart';
 
 class PageSaveSuccessSheet {
-  static void show(BuildContext context, WidgetRef ref) {
+  static void show(
+    BuildContext context,
+    WidgetRef ref, {
+    bool showShareButton = true,
+    VoidCallback? onContinue,
+    String continueLabel = 'Customize Surprise Experience ✨',
+  }) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -82,74 +88,135 @@ class PageSaveSuccessSheet {
               // Storage Badges Pill
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: lovio.background,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: lovio.border),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 4,
                   children: [
-                    const Icon(Icons.check_circle_rounded,
-                        color: Color(0xFF10B981), size: 14),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Offline Saved',
-                      style: AppTextStyles.labelSmall(
-                          color: const Color(0xFF10B981)),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.check_circle_rounded,
+                            color: Color(0xFF10B981), size: 14),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Offline Saved',
+                          style: AppTextStyles.labelSmall(
+                              color: const Color(0xFF10B981)),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.grey, shape: BoxShape.circle)),
-                    const SizedBox(width: 12),
-                    const Icon(Icons.cloud_done_rounded,
-                        color: Color(0xFF2260F2), size: 14),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Cloud Synced',
-                      style: AppTextStyles.labelSmall(
-                          color: const Color(0xFF2260F2)),
+                    Container(
+                      width: 4,
+                      height: 4,
+                      decoration: const BoxDecoration(
+                        color: Colors.grey,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.cloud_done_rounded,
+                            color: Color(0xFF2260F2), size: 14),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Cloud Synced',
+                          style: AppTextStyles.labelSmall(
+                              color: const Color(0xFF2260F2)),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 24),
 
-              // Action 1: Share Now (Prominent First Action)
-              SizedBox(
-                width: double.infinity,
-                child: AnimatedPressable(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    PageShareSheet.show(context);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    decoration: BoxDecoration(
-                      gradient: lovio.primaryGradient,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: lovio.glow,
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.share_rounded, color: Colors.white, size: 20),
-                        SizedBox(width: 10),
-                        Text(
-                          'Share Surprise with Loved One 💌',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            letterSpacing: 0.2,
+              // Action 1: Continue Workflow or Share Now
+              if (onContinue != null) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: AnimatedPressable(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      onContinue();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      decoration: BoxDecoration(
+                        gradient: lovio.primaryGradient,
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: lovio.glow,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.auto_awesome_rounded,
+                              color: Colors.white, size: 20),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              continueLabel,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                letterSpacing: 0.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
+              ] else if (showShareButton) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: AnimatedPressable(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      PageShareSheet.show(context);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      decoration: BoxDecoration(
+                        gradient: lovio.primaryGradient,
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: lovio.glow,
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.share_rounded,
+                              color: Colors.white, size: 20),
+                          SizedBox(width: 10),
+                          Text(
+                            'Share Surprise with Loved One 💌',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
 
               // Action 2: View in Library
               SizedBox(

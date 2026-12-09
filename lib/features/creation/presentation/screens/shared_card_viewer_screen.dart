@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -19,9 +18,8 @@ import '../../domain/entities/creation_item.dart';
 import '../../domain/entities/page_document.dart';
 import '../view_models/creations_view_model.dart';
 import '../view_models/page_editor_view_model.dart';
-import '../widgets/animated_sticker_widget.dart';
+import '../widgets/lovio_card_canvas.dart';
 import '../widgets/page_animated_background.dart';
-import '../widgets/photo_shape_widget.dart';
 import '../widgets/surprise_opening_view.dart';
 
 class SharedCardViewerScreen extends ConsumerStatefulWidget {
@@ -81,6 +79,18 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
     super.dispose();
   }
 
+  void _setLoadedDocument(PageDocument doc) {
+    final direct = !doc.hasSurpriseIntro;
+    setState(() {
+      _pageDocument = doc;
+      _isLoading = false;
+      _isSurpriseRevealed = direct;
+    });
+    if (direct) {
+      _revealController.value = 1.0;
+    }
+  }
+
   Future<void> _fetchSharedCard() async {
     setState(() {
       _isLoading = true;
@@ -93,12 +103,7 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
       // 1. Check if token matches active editor document
       final activeDoc = ref.read(pageEditorProvider).document;
       if (activeDoc.shareToken == token || activeDoc.id == token) {
-        if (mounted) {
-          setState(() {
-            _pageDocument = activeDoc;
-            _isLoading = false;
-          });
-        }
+        if (mounted) _setLoadedDocument(activeDoc);
         return;
       }
 
@@ -109,12 +114,7 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
           try {
             final doc = PageDocument.fromJson(item.content);
             if (doc.shareToken == token || doc.id == token) {
-              if (mounted) {
-                setState(() {
-                  _pageDocument = doc;
-                  _isLoading = false;
-                });
-              }
+              if (mounted) _setLoadedDocument(doc);
               return;
             }
           } catch (_) {}
@@ -133,12 +133,7 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
             response.body.isNotEmpty) {
           final jsonMap = jsonDecode(response.body) as Map<String, dynamic>;
           final doc = PageDocument.fromJson(jsonMap);
-          if (mounted) {
-            setState(() {
-              _pageDocument = doc;
-              _isLoading = false;
-            });
-          }
+          if (mounted) _setLoadedDocument(doc);
           return;
         }
       } catch (e) {
@@ -156,12 +151,7 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
 
         if (snapshot.exists && snapshot.data() != null) {
           final doc = PageDocument.fromJson(snapshot.data()!);
-          if (mounted) {
-            setState(() {
-              _pageDocument = doc;
-              _isLoading = false;
-            });
-          }
+          if (mounted) _setLoadedDocument(doc);
           return;
         }
 
@@ -176,12 +166,7 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
           final data = querySnap.docs.first.data();
           final contentMap = data['content'] as Map<String, dynamic>? ?? data;
           final doc = PageDocument.fromJson(contentMap);
-          if (mounted) {
-            setState(() {
-              _pageDocument = doc;
-              _isLoading = false;
-            });
-          }
+          if (mounted) _setLoadedDocument(doc);
           return;
         }
       } catch (e) {
@@ -470,101 +455,38 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
                   context.push(AppRoutes.createPageWrite);
                 },
               ),
+
+              if (doc.hasSurpriseIntro) ...[
+                // 5. Replay Surprise Opening
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF4B8B).withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.replay_rounded,
+                        color: Color(0xFFFF4B8B), size: 20),
+                  ),
+                  title: const Text('Replay Surprise Opening',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: Text('Watch "${doc.openingStyle.label}" again',
+                      style:
+                          TextStyle(fontSize: 12, color: lovio.textSecondary)),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    setState(() {
+                      _isSurpriseRevealed = false;
+                    });
+                    _revealController.reset();
+                  },
+                ),
+              ],
             ],
           ),
         );
       },
-    );
-  }
-
-  Color _resolveTextColor(PageElementModel elem, PageBackgroundConfig bg) {
-    if (elem.textColor != null && elem.textColor != 0xFF49383B) {
-      return Color(elem.textColor!);
-    }
-    if (bg.type == PageBackgroundType.solid) {
-      final lum = Color(bg.solidColor).computeLuminance();
-      if (lum < 0.45) return Colors.white;
-      return const Color(0xFF0F172A);
-    } else if (bg.gradientColors.isNotEmpty) {
-      final firstColor = Color(bg.gradientColors.first);
-      final lum = firstColor.computeLuminance();
-      if (lum < 0.45) return Colors.white;
-      if (firstColor.blue > 200 && firstColor.red < 190) {
-        return const Color(0xFF1E3A8A);
-      }
-      return const Color(0xFF0F172A);
-    }
-    return const Color(0xFF0F172A);
-  }
-
-  TextStyle _resolveFontStyle(
-      PageElementModel elem, PageBackgroundConfig bg) {
-    TextStyle baseStyle;
-    switch (elem.fontFamily) {
-      case 'Great Vibes':
-        baseStyle = GoogleFonts.greatVibes();
-        break;
-      case 'Dancing Script':
-        baseStyle = GoogleFonts.dancingScript();
-        break;
-      case 'Caveat':
-        baseStyle = GoogleFonts.caveat();
-        break;
-      case 'Poppins':
-        baseStyle = GoogleFonts.poppins();
-        break;
-      case 'Montserrat':
-        baseStyle = GoogleFonts.montserrat();
-        break;
-      case 'Cormorant Garamond':
-        baseStyle = GoogleFonts.cormorantGaramond();
-        break;
-      case 'Parisienne':
-        baseStyle = GoogleFonts.parisienne();
-        break;
-      case 'Cinzel':
-        baseStyle = GoogleFonts.cinzel();
-        break;
-      case 'Sacramento':
-        baseStyle = GoogleFonts.sacramento();
-        break;
-      case 'Pacifico':
-        baseStyle = GoogleFonts.pacifico();
-        break;
-      case 'Satisfy':
-        baseStyle = GoogleFonts.satisfy();
-        break;
-      case 'Alex Brush':
-        baseStyle = GoogleFonts.alexBrush();
-        break;
-      case 'Marck Script':
-        baseStyle = GoogleFonts.marckScript();
-        break;
-      case 'Lora':
-        baseStyle = GoogleFonts.lora();
-        break;
-      case 'Inter':
-        baseStyle = GoogleFonts.inter();
-        break;
-      case 'Playfair Display':
-      default:
-        baseStyle = GoogleFonts.playfairDisplay();
-        break;
-    }
-
-    final resolvedColor = _resolveTextColor(elem, bg)
-        .withOpacity(elem.textOpacity.clamp(0.1, 1.0));
-
-    return baseStyle.copyWith(
-      fontSize: elem.fontSize ?? 18,
-      color: resolvedColor,
-      fontWeight: elem.isBold ? FontWeight.bold : FontWeight.normal,
-      fontStyle: elem.isItalic ? FontStyle.italic : FontStyle.normal,
-      letterSpacing: elem.letterSpacing,
-      height: elem.lineHeight ?? 1.45,
-      backgroundColor: elem.textBackgroundColor != null
-          ? Color(elem.textBackgroundColor!)
-          : null,
     );
   }
 
@@ -710,7 +632,7 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
         backgroundColor: Colors.black,
         body: Stack(
           children: [
-            // 1. Dedicated Full-Screen Edge-to-Edge Animated Card Canvas
+            // 1. Dedicated Full-Screen Edge-to-Edge Animated Card Backdrop + Canonical Scaled Card Layer
             Positioned.fill(
               child: GestureDetector(
                 onTap: () {
@@ -722,80 +644,23 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
                   opacity: _fadeAnimation,
                   child: ScaleTransition(
                     scale: _scaleAnimation,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final viewportHeight = constraints.maxHeight;
-                        final viewportWidth = constraints.maxWidth;
-                        final topHeaderOffset =
-                            MediaQuery.of(context).padding.top + 76.0;
-
-                        double calculatedHeight = viewportHeight;
-                        for (final elem in doc.elements) {
-                          double elemBottom = elem.y + topHeaderOffset + 120;
-                          if (elem.type == PageElementType.text) {
-                            final textLen = (elem.text?.length ?? 0);
-                            final linesEstimate =
-                                math.max(1, (textLen / 22).ceil());
-                            final fontSize = elem.fontSize ?? 18;
-                            final textHeight =
-                                linesEstimate * (fontSize * 1.5) * elem.scale;
-                            elemBottom =
-                                elem.y + topHeaderOffset + textHeight + 90;
-                          } else if (elem.type == PageElementType.photo) {
-                            elemBottom = elem.y +
-                                topHeaderOffset +
-                                (elem.height * elem.scale) +
-                                60;
-                          } else if (elem.type == PageElementType.sticker) {
-                            elemBottom = elem.y +
-                                topHeaderOffset +
-                                (70 * elem.scale) +
-                                40;
-                          }
-                          if (elemBottom > calculatedHeight) {
-                            calculatedHeight = elemBottom;
-                          }
-                        }
-                        final totalCanvasHeight =
-                            math.max(viewportHeight, calculatedHeight + 80);
-
-                        return InteractiveViewer(
+                    child: PageAnimatedBackground(
+                      config: doc.background,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          top: MediaQuery.of(context).padding.top + 68.0,
+                          bottom: MediaQuery.of(context).padding.bottom + 12.0,
+                        ),
+                        child: InteractiveViewer(
                           minScale: 1.0,
                           maxScale: 2.5,
                           clipBehavior: Clip.none,
-                          child: SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(),
-                            child: SizedBox(
-                              height: totalCanvasHeight,
-                              width: viewportWidth,
-                              child: PageAnimatedBackground(
-                                config: doc.background,
-                                child: Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    ...doc.elements.map((elem) {
-                                      return Positioned(
-                                        left: elem.x,
-                                        top: elem.y + topHeaderOffset,
-                                        child: Transform.rotate(
-                                          angle: elem.rotation,
-                                          child: Transform.scale(
-                                            scale: elem.scale,
-                                            child: _buildElementWidget(
-                                                elem,
-                                                viewportWidth,
-                                                doc.background),
-                                          ),
-                                        ),
-                                      );
-                                    }),
-                                  ],
-                                ),
-                              ),
-                            ),
+                          child: LovioLogicalCardLayer(
+                            document: doc,
+                            includeBackground: false,
                           ),
-                        );
-                      },
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -868,12 +733,16 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
                                       ),
                                     ),
                                     const SizedBox(width: 6),
-                                    Text(
-                                      'Interactive Card • Lovio ✨',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                        color: Colors.white.withOpacity(0.85),
+                                    Flexible(
+                                      child: Text(
+                                        'Interactive Card • Lovio ✨',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.white.withOpacity(0.85),
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -921,58 +790,5 @@ class _SharedCardViewerScreenState extends ConsumerState<SharedCardViewerScreen>
         ),
       ),
     );
-  }
-
-  Widget _buildElementWidget(
-      PageElementModel elem, double canvasWidth, PageBackgroundConfig bg) {
-    switch (elem.type) {
-      case PageElementType.text:
-        final maxW =
-            math.max(220.0, canvasWidth - math.max(0.0, elem.x) - 24.0);
-        TextAlign align;
-        switch (elem.textAlign) {
-          case 'left':
-            align = TextAlign.left;
-            break;
-          case 'right':
-            align = TextAlign.right;
-            break;
-          case 'center':
-          default:
-            align = TextAlign.center;
-            break;
-        }
-
-        return Container(
-          constraints: BoxConstraints(maxWidth: maxW),
-          child: IntrinsicWidth(
-            child: Text(
-              elem.text ?? '',
-              style: _resolveFontStyle(elem, bg),
-              textAlign: align,
-            ),
-          ),
-        );
-
-      case PageElementType.photo:
-        return PhotoShapeWidget(
-          imagePath: elem.imagePath,
-          shape: elem.photoShape,
-          width: elem.width,
-          height: elem.height,
-          borderWidth: elem.borderWidth,
-          borderColor: Color(elem.borderColor),
-        );
-
-      case PageElementType.sticker:
-        return AnimatedStickerWidget(
-          symbol: elem.stickerSymbol ?? '❤️',
-          animation: elem.stickerAnimation,
-          size: 72,
-        );
-
-      case PageElementType.decorative:
-        return const SizedBox.shrink();
-    }
   }
 }

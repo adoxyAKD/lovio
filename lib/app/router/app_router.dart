@@ -9,7 +9,10 @@ import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/creation/presentation/screens/create_hub_screen.dart';
 import '../../features/creation/presentation/screens/page_content_write_screen.dart';
 import '../../features/creation/presentation/screens/page_editor_screen.dart';
+import '../../features/creation/presentation/screens/complete_preview_screen.dart';
+import '../../features/creation/presentation/screens/final_share_preview_screen.dart';
 import '../../features/creation/presentation/screens/page_preview_screen.dart';
+import '../../features/creation/presentation/screens/surprise_customization_screen.dart';
 import '../../features/creation/presentation/screens/shared_card_viewer_screen.dart';
 import '../../features/explore/presentation/screens/explore_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
@@ -213,8 +216,43 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.createPagePreview,
         name: 'createPagePreview',
         parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (context, state) => const MaterialPage(
-          child: PagePreviewScreen(),
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: const PagePreviewScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.createPageCustomizeSurprise,
+        name: 'createPageCustomizeSurprise',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          final initialStepOne =
+              extra is Map && extra['initialStepOne'] == true;
+          return MaterialPage(
+            key: state.pageKey,
+            child: SurpriseCustomizationScreen(
+              initialStepOne: initialStepOne,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.createPageCompletePreview,
+        name: 'createPageCompletePreview',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: const CompletePreviewScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.createPageFinalShare,
+        name: 'createPageFinalShare',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: const FinalSharePreviewScreen(),
         ),
       ),
 

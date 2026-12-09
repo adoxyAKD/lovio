@@ -166,7 +166,14 @@ enum OpeningRevealStyle {
   secretHeartLock,
   crystalGemMagic,
   cupidArrow,
-  polaroidMemoryString;
+  polaroidMemoryString,
+  floatingHeartReveal,
+  velvetCurtainReveal,
+  silkRibbonWrap,
+  magicalSparklePortal,
+  birthdayCakeReveal,
+  flowerBouquetBloom,
+  floatingBalloons;
 
   String get id => name;
 
@@ -196,6 +203,20 @@ enum OpeningRevealStyle {
         return "Cupid's Love Arrow";
       case OpeningRevealStyle.polaroidMemoryString:
         return 'Fairy-Lit Memory Garland';
+      case OpeningRevealStyle.floatingHeartReveal:
+        return 'Floating Heart Reveal';
+      case OpeningRevealStyle.velvetCurtainReveal:
+        return 'Cinematic Curtain Reveal';
+      case OpeningRevealStyle.silkRibbonWrap:
+        return 'Premium Gift Wrapping';
+      case OpeningRevealStyle.magicalSparklePortal:
+        return 'Magical Sparkle Reveal';
+      case OpeningRevealStyle.birthdayCakeReveal:
+        return 'Birthday Cake & Candles';
+      case OpeningRevealStyle.flowerBouquetBloom:
+        return 'Blooming Flower Bouquet';
+      case OpeningRevealStyle.floatingBalloons:
+        return 'Floating Party Balloons';
     }
   }
 
@@ -225,6 +246,20 @@ enum OpeningRevealStyle {
         return '🏹';
       case OpeningRevealStyle.polaroidMemoryString:
         return '📷';
+      case OpeningRevealStyle.floatingHeartReveal:
+        return '💖';
+      case OpeningRevealStyle.velvetCurtainReveal:
+        return '🎭';
+      case OpeningRevealStyle.silkRibbonWrap:
+        return '🎀';
+      case OpeningRevealStyle.magicalSparklePortal:
+        return '🪄';
+      case OpeningRevealStyle.birthdayCakeReveal:
+        return '🎂';
+      case OpeningRevealStyle.flowerBouquetBloom:
+        return '💐';
+      case OpeningRevealStyle.floatingBalloons:
+        return '🎈';
     }
   }
 
@@ -254,10 +289,136 @@ enum OpeningRevealStyle {
         return 'Golden arrow flying with spark trail striking heart target';
       case OpeningRevealStyle.polaroidMemoryString:
         return 'Glowing fairy-light string with memories parting open';
+      case OpeningRevealStyle.floatingHeartReveal:
+        return 'Luminous beating heart bloom parting to reveal your message';
+      case OpeningRevealStyle.velvetCurtainReveal:
+        return 'Grand crimson theatre curtains opening under golden spotlight';
+      case OpeningRevealStyle.silkRibbonWrap:
+        return 'Satin gift wrapping untying cleanly to unveil your card';
+      case OpeningRevealStyle.magicalSparklePortal:
+        return 'Swirling stardust halo expanding into a glowing card portal';
+      case OpeningRevealStyle.birthdayCakeReveal:
+        return 'Glowing birthday cake with flickering candles & wish confetti';
+      case OpeningRevealStyle.flowerBouquetBloom:
+        return 'Lush multi-petal rose bouquet opening in warm golden light';
+      case OpeningRevealStyle.floatingBalloons:
+        return 'Joyful floating balloon cluster rising open with festive confetti';
     }
   }
 
   String get name => toString().split('.').last;
+}
+
+/// Occasion context used to suggest fitting animations, button copy, and starter intro lines
+/// without overriding the sender's chosen style.
+enum CardOccasion {
+  love,
+  birthday,
+  anniversary,
+  special,
+  celebration;
+
+  String get id => name;
+
+  String get label {
+    switch (this) {
+      case CardOccasion.love:
+        return 'Love & Romance';
+      case CardOccasion.birthday:
+        return 'Birthday';
+      case CardOccasion.anniversary:
+        return 'Anniversary';
+      case CardOccasion.special:
+        return 'Special Moment';
+      case CardOccasion.celebration:
+        return 'Celebration';
+    }
+  }
+
+  String get emoji {
+    switch (this) {
+      case CardOccasion.love:
+        return '❤️';
+      case CardOccasion.birthday:
+        return '🎂';
+      case CardOccasion.anniversary:
+        return '💍';
+      case CardOccasion.special:
+        return '✨';
+      case CardOccasion.celebration:
+        return '🥳';
+    }
+  }
+
+  String get defaultIntroText {
+    switch (this) {
+      case CardOccasion.love:
+        return 'Close your eyes for a second… I made this straight from my heart for you.';
+      case CardOccasion.birthday:
+        return 'Make a wish! A little birthday surprise is waiting inside just for you.';
+      case CardOccasion.anniversary:
+        return 'For every moment we have shared together — tap below to open our memory.';
+      case CardOccasion.special:
+        return 'Something thoughtful and unforgettable is waiting inside for you.';
+      case CardOccasion.celebration:
+        return 'Let’s celebrate together! Tap to unwrap your special surprise.';
+    }
+  }
+
+  String get defaultRevealButtonText {
+    switch (this) {
+      case CardOccasion.love:
+        return 'Open My Heart Note';
+      case CardOccasion.birthday:
+        return 'Reveal Birthday Surprise';
+      case CardOccasion.anniversary:
+        return 'Open Our Memory';
+      case CardOccasion.special:
+        return 'Open Your Surprise';
+      case CardOccasion.celebration:
+        return 'Unwrap Celebration';
+    }
+  }
+
+  List<OpeningRevealStyle> get suggestedStyles {
+    switch (this) {
+      case CardOccasion.love:
+        return const [
+          OpeningRevealStyle.romanticPinkEnvelope,
+          OpeningRevealStyle.floatingHeartReveal,
+          OpeningRevealStyle.cupidArrow,
+          OpeningRevealStyle.secretHeartLock,
+        ];
+      case CardOccasion.birthday:
+        return const [
+          OpeningRevealStyle.birthdayCakeReveal,
+          OpeningRevealStyle.floatingBalloons,
+          OpeningRevealStyle.luxuryGiftBox,
+          OpeningRevealStyle.confettiCelebration,
+        ];
+      case CardOccasion.anniversary:
+        return const [
+          OpeningRevealStyle.luxuryGiftBox,
+          OpeningRevealStyle.flowerBouquetBloom,
+          OpeningRevealStyle.polaroidMemoryString,
+          OpeningRevealStyle.classicEnvelope,
+        ];
+      case CardOccasion.special:
+        return const [
+          OpeningRevealStyle.magicalSparklePortal,
+          OpeningRevealStyle.velvetCurtainReveal,
+          OpeningRevealStyle.crystalGemMagic,
+          OpeningRevealStyle.floralSurprise,
+        ];
+      case CardOccasion.celebration:
+        return const [
+          OpeningRevealStyle.confettiCelebration,
+          OpeningRevealStyle.velvetCurtainReveal,
+          OpeningRevealStyle.silkRibbonWrap,
+          OpeningRevealStyle.midnightStarlight,
+        ];
+    }
+  }
 }
 
 class PageBackgroundConfig {
@@ -266,24 +427,79 @@ class PageBackgroundConfig {
   final List<int> gradientColors;
   final BackgroundAnimationEffect animationEffect;
 
+  // Advanced Background Customization (Image, Opacity, Portrait Blur, Crop/Zoom/Pan)
+  final String? imagePath;
+  final double imageOpacity;
+  final double blurSigma;
+  final double imageScale;
+  final double imageOffsetX; // Normalized [-1.0, 1.0]
+  final double imageOffsetY; // Normalized [-1.0, 1.0]
+  final String imageFit; // 'cover' or 'contain'
+
+  // Modern Ambient Lighting, Motion & Surface Finish
+  final double ambientGlowIntensity; // 0.0..1.0
+  final int? ambientGlowColor;
+  final String backgroundOverlayStyle; // 'none' | 'softSilk' | 'romanticAura' | 'starlightHalo' | 'goldenRim' | 'frostedVignette'
+  final double animationSpeed; // 0.5..2.0
+
   const PageBackgroundConfig({
     this.type = PageBackgroundType.gradient,
     this.solidColor = 0xFFFFF9F5,
     this.gradientColors = const [0xFFF6B8C8, 0xFFEC8FA8],
     this.animationEffect = BackgroundAnimationEffect.floatingPetals,
+    this.imagePath,
+    this.imageOpacity = 1.0,
+    this.blurSigma = 0.0,
+    this.imageScale = 1.0,
+    this.imageOffsetX = 0.0,
+    this.imageOffsetY = 0.0,
+    this.imageFit = 'cover',
+    this.ambientGlowIntensity = 0.45,
+    this.ambientGlowColor,
+    this.backgroundOverlayStyle = 'softSilk',
+    this.animationSpeed = 1.0,
   });
+
+  bool get hasBackgroundImage => imagePath != null && imagePath!.isNotEmpty;
 
   PageBackgroundConfig copyWith({
     PageBackgroundType? type,
     int? solidColor,
     List<int>? gradientColors,
     BackgroundAnimationEffect? animationEffect,
+    String? imagePath,
+    bool clearImagePath = false,
+    double? imageOpacity,
+    double? blurSigma,
+    double? imageScale,
+    double? imageOffsetX,
+    double? imageOffsetY,
+    String? imageFit,
+    double? ambientGlowIntensity,
+    int? ambientGlowColor,
+    bool clearAmbientGlowColor = false,
+    String? backgroundOverlayStyle,
+    double? animationSpeed,
   }) {
     return PageBackgroundConfig(
       type: type ?? this.type,
       solidColor: solidColor ?? this.solidColor,
       gradientColors: gradientColors ?? this.gradientColors,
       animationEffect: animationEffect ?? this.animationEffect,
+      imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
+      imageOpacity: imageOpacity ?? this.imageOpacity,
+      blurSigma: blurSigma ?? this.blurSigma,
+      imageScale: imageScale ?? this.imageScale,
+      imageOffsetX: imageOffsetX ?? this.imageOffsetX,
+      imageOffsetY: imageOffsetY ?? this.imageOffsetY,
+      imageFit: imageFit ?? this.imageFit,
+      ambientGlowIntensity: ambientGlowIntensity ?? this.ambientGlowIntensity,
+      ambientGlowColor: clearAmbientGlowColor
+          ? null
+          : (ambientGlowColor ?? this.ambientGlowColor),
+      backgroundOverlayStyle:
+          backgroundOverlayStyle ?? this.backgroundOverlayStyle,
+      animationSpeed: animationSpeed ?? this.animationSpeed,
     );
   }
 
@@ -292,6 +508,17 @@ class PageBackgroundConfig {
         'solidColor': solidColor,
         'gradientColors': gradientColors,
         'animationEffect': animationEffect.toString().split('.').last,
+        if (imagePath != null) 'imagePath': imagePath,
+        'imageOpacity': imageOpacity,
+        'blurSigma': blurSigma,
+        'imageScale': imageScale,
+        'imageOffsetX': imageOffsetX,
+        'imageOffsetY': imageOffsetY,
+        'imageFit': imageFit,
+        'ambientGlowIntensity': ambientGlowIntensity,
+        if (ambientGlowColor != null) 'ambientGlowColor': ambientGlowColor,
+        'backgroundOverlayStyle': backgroundOverlayStyle,
+        'animationSpeed': animationSpeed,
       };
 
   factory PageBackgroundConfig.fromJson(Map<String, dynamic> json) {
@@ -309,6 +536,20 @@ class PageBackgroundConfig {
         (e) => e.toString().split('.').last == json['animationEffect'],
         orElse: () => BackgroundAnimationEffect.none,
       ),
+      imagePath: json['imagePath'] as String?,
+      imageOpacity: (json['imageOpacity'] as num?)?.toDouble() ?? 1.0,
+      blurSigma: (json['blurSigma'] as num?)?.toDouble() ?? 0.0,
+      imageScale: (json['imageScale'] as num?)?.toDouble() ?? 1.0,
+      imageOffsetX: (json['imageOffsetX'] as num?)?.toDouble() ?? 0.0,
+      imageOffsetY: (json['imageOffsetY'] as num?)?.toDouble() ?? 0.0,
+      imageFit: json['imageFit'] as String? ?? 'cover',
+      ambientGlowIntensity:
+          (json['ambientGlowIntensity'] as num?)?.toDouble() ?? 0.45,
+      ambientGlowColor: json['ambientGlowColor'] as int?,
+      backgroundOverlayStyle:
+          json['backgroundOverlayStyle'] as String? ?? 'softSilk',
+      animationSpeed:
+          ((json['animationSpeed'] as num?)?.toDouble() ?? 1.0).clamp(0.5, 2.0),
     );
   }
 }
@@ -350,6 +591,11 @@ class PageElementModel {
   // Decorative Elements
   final String? decorativeType;
 
+  // Element Content Entrance, Continuous Motion & Glow Aura
+  final String entranceAnimation; // 'none' | 'fadeSlideUp' | 'softZoom' | 'cinematicReveal' | 'floatGentle'
+  final String motionEffect; // 'none' | 'float' | 'pulse' | 'shimmerGlow' | 'sway'
+  final double glowIntensity; // 0.0..1.0
+
   const PageElementModel({
     required this.id,
     required this.type,
@@ -378,6 +624,9 @@ class PageElementModel {
     this.stickerSymbol,
     this.stickerAnimation = StickerAnimationEffect.none,
     this.decorativeType,
+    this.entranceAnimation = 'fadeSlideUp',
+    this.motionEffect = 'none',
+    this.glowIntensity = 0.0,
   });
 
   PageElementModel copyWith({
@@ -408,6 +657,9 @@ class PageElementModel {
     String? stickerSymbol,
     StickerAnimationEffect? stickerAnimation,
     String? decorativeType,
+    String? entranceAnimation,
+    String? motionEffect,
+    double? glowIntensity,
   }) {
     return PageElementModel(
       id: id ?? this.id,
@@ -437,6 +689,9 @@ class PageElementModel {
       stickerSymbol: stickerSymbol ?? this.stickerSymbol,
       stickerAnimation: stickerAnimation ?? this.stickerAnimation,
       decorativeType: decorativeType ?? this.decorativeType,
+      entranceAnimation: entranceAnimation ?? this.entranceAnimation,
+      motionEffect: motionEffect ?? this.motionEffect,
+      glowIntensity: glowIntensity ?? this.glowIntensity,
     );
   }
 
@@ -468,6 +723,9 @@ class PageElementModel {
         'stickerSymbol': stickerSymbol,
         'stickerAnimation': stickerAnimation.toString().split('.').last,
         'decorativeType': decorativeType,
+        'entranceAnimation': entranceAnimation,
+        'motionEffect': motionEffect,
+        'glowIntensity': glowIntensity,
       };
 
   factory PageElementModel.fromJson(Map<String, dynamic> json) {
@@ -508,6 +766,239 @@ class PageElementModel {
         orElse: () => StickerAnimationEffect.none,
       ),
       decorativeType: json['decorativeType'] as String?,
+      entranceAnimation:
+          json['entranceAnimation'] as String? ?? 'fadeSlideUp',
+      motionEffect: json['motionEffect'] as String? ?? 'none',
+      glowIntensity: (json['glowIntensity'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
+/// Complete sender-customizable settings for the full-screen recipient Surprise Opening screen.
+class SurpriseConfig {
+  // A. Introductory Text
+  final double introFontSize;
+  final String introTextPosition; // 'top' | 'center' | 'bottom'
+  final String introTextAnimation; // 'none' | 'fadeIn' | 'pulseGlow' | 'float'
+
+  // B. Full-Screen Theme & Background
+  final String themePresetId;
+  final String backgroundType; // 'gradient' | 'solid'
+  final int backgroundColor;
+  final List<int> gradientColors;
+  final String? backgroundImagePath;
+  final double backgroundImageOpacity;
+  final double backgroundBlur;
+  final double glowIntensity;
+  final BackgroundAnimationEffect particleEffect;
+
+  // D. Animation Object Controls
+  final String idleAnimation; // 'floatBreath' | 'gentleBounce' | 'pulseGlow' | 'sway' | 'none'
+  final double animationSpeed; // 0.6..1.6
+  final double objectScale; // 0.75..1.25
+  final double objectOffsetY; // -32.0..32.0
+  final String revealTransition; // 'slowMotionBloom' | 'cinematicFade' | 'curtainPart' | 'sparkleBurst'
+
+  // E. Reveal Button Customization
+  final String buttonText;
+  final String buttonStyle; // 'gradient' | 'glass' | 'outline' | 'solid'
+  final int buttonColor;
+  final String buttonShape; // 'pill' | 'rounded' | 'softSquare'
+  final double buttonGlowIntensity; // 0.0..1.0
+  final String buttonAnimation; // 'pulse' | 'shimmer' | 'bounce' | 'none'
+  final double buttonAnimationIntensity; // 0.0..1.0
+
+  const SurpriseConfig({
+    this.introFontSize = 19.0,
+    this.introTextPosition = 'top',
+    this.introTextAnimation = 'fadeIn',
+    this.themePresetId = 'romanticRose',
+    this.backgroundType = 'gradient',
+    this.backgroundColor = 0xFF120714,
+    this.gradientColors = const [0xFF280B24, 0xFF0A0814],
+    this.backgroundImagePath,
+    this.backgroundImageOpacity = 0.55,
+    this.backgroundBlur = 6.0,
+    this.glowIntensity = 0.75,
+    this.particleEffect = BackgroundAnimationEffect.glowingParticles,
+    this.idleAnimation = 'floatBreath',
+    this.animationSpeed = 1.0,
+    this.objectScale = 1.0,
+    this.objectOffsetY = 0.0,
+    this.revealTransition = 'slowMotionBloom',
+    this.buttonText = '',
+    this.buttonStyle = 'gradient',
+    this.buttonColor = 0xFFFF4B8B,
+    this.buttonShape = 'pill',
+    this.buttonGlowIntensity = 0.75,
+    this.buttonAnimation = 'pulse',
+    this.buttonAnimationIntensity = 0.7,
+  });
+
+  bool get hasBackgroundImage =>
+      backgroundImagePath != null && backgroundImagePath!.trim().isNotEmpty;
+
+  SurpriseConfig copyWith({
+    double? introFontSize,
+    String? introTextPosition,
+    String? introTextAnimation,
+    String? themePresetId,
+    String? backgroundType,
+    int? backgroundColor,
+    List<int>? gradientColors,
+    String? backgroundImagePath,
+    bool clearBackgroundImage = false,
+    double? backgroundImageOpacity,
+    double? backgroundBlur,
+    double? glowIntensity,
+    BackgroundAnimationEffect? particleEffect,
+    String? idleAnimation,
+    double? animationSpeed,
+    double? objectScale,
+    double? objectOffsetY,
+    String? revealTransition,
+    String? buttonText,
+    String? buttonStyle,
+    int? buttonColor,
+    String? buttonShape,
+    double? buttonGlowIntensity,
+    String? buttonAnimation,
+    double? buttonAnimationIntensity,
+  }) {
+    return SurpriseConfig(
+      introFontSize: introFontSize ?? this.introFontSize,
+      introTextPosition: introTextPosition ?? this.introTextPosition,
+      introTextAnimation: introTextAnimation ?? this.introTextAnimation,
+      themePresetId: themePresetId ?? this.themePresetId,
+      backgroundType: backgroundType ?? this.backgroundType,
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      gradientColors: gradientColors ?? this.gradientColors,
+      backgroundImagePath: clearBackgroundImage
+          ? null
+          : (backgroundImagePath ?? this.backgroundImagePath),
+      backgroundImageOpacity:
+          backgroundImageOpacity ?? this.backgroundImageOpacity,
+      backgroundBlur: backgroundBlur ?? this.backgroundBlur,
+      glowIntensity: glowIntensity ?? this.glowIntensity,
+      particleEffect: particleEffect ?? this.particleEffect,
+      idleAnimation: idleAnimation ?? this.idleAnimation,
+      animationSpeed: animationSpeed ?? this.animationSpeed,
+      objectScale: objectScale ?? this.objectScale,
+      objectOffsetY: objectOffsetY ?? this.objectOffsetY,
+      revealTransition: revealTransition ?? this.revealTransition,
+      buttonText: buttonText ?? this.buttonText,
+      buttonStyle: buttonStyle ?? this.buttonStyle,
+      buttonColor: buttonColor ?? this.buttonColor,
+      buttonShape: buttonShape ?? this.buttonShape,
+      buttonGlowIntensity: buttonGlowIntensity ?? this.buttonGlowIntensity,
+      buttonAnimation: buttonAnimation ?? this.buttonAnimation,
+      buttonAnimationIntensity:
+          buttonAnimationIntensity ?? this.buttonAnimationIntensity,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'introFontSize': introFontSize,
+        'introTextPosition': introTextPosition,
+        'introTextAnimation': introTextAnimation,
+        'themePresetId': themePresetId,
+        'backgroundType': backgroundType,
+        'backgroundColor': backgroundColor,
+        'gradientColors': gradientColors,
+        'backgroundImagePath': backgroundImagePath,
+        'backgroundImageOpacity': backgroundImageOpacity,
+        'backgroundBlur': backgroundBlur,
+        'glowIntensity': glowIntensity,
+        'particleEffect': particleEffect.name,
+        'idleAnimation': idleAnimation,
+        'animationSpeed': animationSpeed,
+        'objectScale': objectScale,
+        'objectOffsetY': objectOffsetY,
+        'revealTransition': revealTransition,
+        'buttonText': buttonText,
+        'buttonStyle': buttonStyle,
+        'buttonColor': buttonColor,
+        'buttonShape': buttonShape,
+        'buttonGlowIntensity': buttonGlowIntensity,
+        'buttonAnimation': buttonAnimation,
+        'buttonAnimationIntensity': buttonAnimationIntensity,
+      };
+
+  factory SurpriseConfig.fromJson(Map<String, dynamic> json) {
+    return SurpriseConfig(
+      introFontSize: (json['introFontSize'] as num?)?.toDouble() ?? 19.0,
+      introTextPosition: json['introTextPosition'] as String? ?? 'top',
+      introTextAnimation: json['introTextAnimation'] as String? ?? 'fadeIn',
+      themePresetId: json['themePresetId'] as String? ?? 'romanticRose',
+      backgroundType: json['backgroundType'] as String? ?? 'gradient',
+      backgroundColor: json['backgroundColor'] as int? ?? 0xFF120714,
+      gradientColors: (json['gradientColors'] as List<dynamic>?)
+              ?.map((e) => (e as num).toInt())
+              .toList() ??
+          const [0xFF280B24, 0xFF0A0814],
+      backgroundImagePath: json['backgroundImagePath'] as String?,
+      backgroundImageOpacity:
+          (json['backgroundImageOpacity'] as num?)?.toDouble() ?? 0.55,
+      backgroundBlur: (json['backgroundBlur'] as num?)?.toDouble() ?? 6.0,
+      glowIntensity: (json['glowIntensity'] as num?)?.toDouble() ?? 0.75,
+      particleEffect: BackgroundAnimationEffect.values.firstWhere(
+        (e) => e.name == json['particleEffect'],
+        orElse: () => BackgroundAnimationEffect.glowingParticles,
+      ),
+      idleAnimation: json['idleAnimation'] as String? ?? 'floatBreath',
+      animationSpeed: (json['animationSpeed'] as num?)?.toDouble() ?? 1.0,
+      objectScale: (json['objectScale'] as num?)?.toDouble() ?? 1.0,
+      objectOffsetY: (json['objectOffsetY'] as num?)?.toDouble() ?? 0.0,
+      revealTransition:
+          json['revealTransition'] as String? ?? 'slowMotionBloom',
+      buttonText: json['buttonText'] as String? ?? '',
+      buttonStyle: json['buttonStyle'] as String? ?? 'gradient',
+      buttonColor: json['buttonColor'] as int? ?? 0xFFFF4B8B,
+      buttonShape: json['buttonShape'] as String? ?? 'pill',
+      buttonGlowIntensity:
+          (json['buttonGlowIntensity'] as num?)?.toDouble() ?? 0.75,
+      buttonAnimation: json['buttonAnimation'] as String? ?? 'pulse',
+      buttonAnimationIntensity:
+          (json['buttonAnimationIntensity'] as num?)?.toDouble() ?? 0.7,
+    );
+  }
+}
+
+/// Customizable sharing message and social preview banner configuration.
+class ShareCustomization {
+  final String customMessage;
+  final String bannerId; // 'romantic' | 'luxuryGift' | 'birthday' | 'anniversary' | 'hearts' | 'minimal'
+  final String bannerHeadline;
+
+  const ShareCustomization({
+    this.customMessage = '',
+    this.bannerId = 'romantic',
+    this.bannerHeadline = '',
+  });
+
+  ShareCustomization copyWith({
+    String? customMessage,
+    String? bannerId,
+    String? bannerHeadline,
+  }) {
+    return ShareCustomization(
+      customMessage: customMessage ?? this.customMessage,
+      bannerId: bannerId ?? this.bannerId,
+      bannerHeadline: bannerHeadline ?? this.bannerHeadline,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'customMessage': customMessage,
+        'bannerId': bannerId,
+        'bannerHeadline': bannerHeadline,
+      };
+
+  factory ShareCustomization.fromJson(Map<String, dynamic> json) {
+    return ShareCustomization(
+      customMessage: json['customMessage'] as String? ?? '',
+      bannerId: json['bannerId'] as String? ?? 'romantic',
+      bannerHeadline: json['bannerHeadline'] as String? ?? '',
     );
   }
 }
@@ -526,6 +1017,14 @@ class PageDocument {
   final bool isPostedToFeed;
   final int viewsCount;
   final OpeningRevealStyle openingStyle;
+  final CardOccasion occasion;
+  final String openingIntroText;
+  final String openingFontFamily;
+  final int openingTextColor;
+  final String openingTextAlign;
+  final SurpriseConfig surpriseConfig;
+  final ShareCustomization shareConfig;
+  final bool hasSurpriseIntro;
 
   PageDocument({
     required this.id,
@@ -540,6 +1039,14 @@ class PageDocument {
     this.isPostedToFeed = false,
     this.viewsCount = 1,
     this.openingStyle = OpeningRevealStyle.romanticPinkEnvelope,
+    this.occasion = CardOccasion.love,
+    this.openingIntroText = '',
+    this.openingFontFamily = 'Playfair Display',
+    this.openingTextColor = 0xFFFFFFFF,
+    this.openingTextAlign = 'center',
+    this.surpriseConfig = const SurpriseConfig(),
+    this.shareConfig = const ShareCustomization(),
+    this.hasSurpriseIntro = true,
   })  : createdAt = createdAt ?? DateTime.now(),
         updatedAt = updatedAt ?? DateTime.now();
 
@@ -558,6 +1065,14 @@ class PageDocument {
     bool? isPostedToFeed,
     int? viewsCount,
     OpeningRevealStyle? openingStyle,
+    CardOccasion? occasion,
+    String? openingIntroText,
+    String? openingFontFamily,
+    int? openingTextColor,
+    String? openingTextAlign,
+    SurpriseConfig? surpriseConfig,
+    ShareCustomization? shareConfig,
+    bool? hasSurpriseIntro,
   }) {
     return PageDocument(
       id: id ?? this.id,
@@ -572,6 +1087,14 @@ class PageDocument {
       isPostedToFeed: isPostedToFeed ?? this.isPostedToFeed,
       viewsCount: viewsCount ?? this.viewsCount,
       openingStyle: openingStyle ?? this.openingStyle,
+      occasion: occasion ?? this.occasion,
+      openingIntroText: openingIntroText ?? this.openingIntroText,
+      openingFontFamily: openingFontFamily ?? this.openingFontFamily,
+      openingTextColor: openingTextColor ?? this.openingTextColor,
+      openingTextAlign: openingTextAlign ?? this.openingTextAlign,
+      surpriseConfig: surpriseConfig ?? this.surpriseConfig,
+      shareConfig: shareConfig ?? this.shareConfig,
+      hasSurpriseIntro: hasSurpriseIntro ?? this.hasSurpriseIntro,
     );
   }
 
@@ -588,11 +1111,27 @@ class PageDocument {
         'isPostedToFeed': isPostedToFeed,
         'viewsCount': viewsCount,
         'openingStyle': openingStyle.toString().split('.').last,
+        'occasion': occasion.id,
+        'openingIntroText': openingIntroText,
+        'openingFontFamily': openingFontFamily,
+        'openingTextColor': openingTextColor,
+        'openingTextAlign': openingTextAlign,
+        'surpriseConfig': surpriseConfig.toJson(),
+        'shareConfig': shareConfig.toJson(),
+        'hasSurpriseIntro': hasSurpriseIntro,
       };
 
   factory PageDocument.fromJson(Map<String, dynamic> json) {
+    final docId = (json['id'] as String?) ?? '';
+    final rawToken = (json['shareToken'] as String?)?.trim() ?? '';
+    final safeToken = (rawToken.isEmpty || rawToken == 'p_token')
+        ? (docId.replaceAll('-', '').length >= 10
+            ? docId.replaceAll('-', '').substring(0, 10)
+            : 'lovio_${DateTime.now().millisecondsSinceEpoch}')
+        : rawToken;
+
     return PageDocument(
-      id: json['id'] as String,
+      id: docId.isNotEmpty ? docId : safeToken,
       title: json['title'] as String? ?? 'Untitled Page',
       writtenMessage: json['writtenMessage'] as String? ?? '',
       background: json['background'] != null
@@ -610,7 +1149,7 @@ class PageDocument {
       updatedAt: json['updatedAt'] != null
           ? DateTime.parse(json['updatedAt'] as String)
           : DateTime.now(),
-      shareToken: json['shareToken'] as String? ?? 'p_token',
+      shareToken: safeToken,
       isShareable: (json['isShareable'] as bool?) ?? true,
       isPostedToFeed: (json['isPostedToFeed'] as bool?) ?? false,
       viewsCount: (json['viewsCount'] as int?) ?? 1,
@@ -618,6 +1157,24 @@ class PageDocument {
         (e) => e.toString().split('.').last == json['openingStyle'],
         orElse: () => OpeningRevealStyle.romanticPinkEnvelope,
       ),
+      occasion: CardOccasion.values.firstWhere(
+        (e) => e.id == json['occasion'],
+        orElse: () => CardOccasion.love,
+      ),
+      openingIntroText: json['openingIntroText'] as String? ?? '',
+      openingFontFamily:
+          json['openingFontFamily'] as String? ?? 'Playfair Display',
+      openingTextColor: (json['openingTextColor'] as int?) ?? 0xFFFFFFFF,
+      openingTextAlign: json['openingTextAlign'] as String? ?? 'center',
+      surpriseConfig: json['surpriseConfig'] != null
+          ? SurpriseConfig.fromJson(
+              json['surpriseConfig'] as Map<String, dynamic>)
+          : const SurpriseConfig(),
+      shareConfig: json['shareConfig'] != null
+          ? ShareCustomization.fromJson(
+              json['shareConfig'] as Map<String, dynamic>)
+          : const ShareCustomization(),
+      hasSurpriseIntro: (json['hasSurpriseIntro'] as bool?) ?? true,
     );
   }
 }

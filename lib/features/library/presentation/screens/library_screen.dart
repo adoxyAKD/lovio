@@ -139,20 +139,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   LinearGradient _getGradientForDoc(BuildContext context, CreationDocument doc) {
     final lovio = context.lovioColors;
     if (doc.type == CreationType.page && doc.content.isNotEmpty) {
-      try {
-        final pageDoc = PageDocument.fromJson(doc.content);
-        if (pageDoc.background.type == PageBackgroundType.gradient &&
-            pageDoc.background.gradientColors.isNotEmpty) {
+      final rawBg = doc.content['background'];
+      if (rawBg is Map) {
+        final bgType = rawBg['type']?.toString();
+        final rawColors = rawBg['gradientColors'];
+        if (bgType == 'gradient' && rawColors is List && rawColors.isNotEmpty) {
           return LinearGradient(
-            colors: pageDoc.background.gradientColors.map((c) => Color(c)).toList(),
+            colors: rawColors.whereType<int>().map((c) => Color(c)).toList(),
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           );
-        } else if (pageDoc.background.type == PageBackgroundType.solid) {
-          final c = Color(pageDoc.background.solidColor);
+        } else if (bgType == 'solid' && rawBg['solidColor'] is int) {
+          final c = Color(rawBg['solidColor'] as int);
           return LinearGradient(colors: [c, c]);
         }
-      } catch (_) {}
+      }
     }
 
     switch (doc.coverGradientKey) {
@@ -209,19 +210,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 16),
-                // Edit Page Button
+                // Complete Surprise + Card Experience Button
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.of(sheetContext).pop();
-                      context.push(AppRoutes.createPageEditor);
+                      context.push(AppRoutes.createPageCompletePreview);
                     },
-                    icon: const Icon(Icons.edit_rounded,
+                    icon: const Icon(Icons.auto_awesome_rounded,
                         color: Colors.white, size: 18),
-                    label: const Text(
-                      'Edit in Studio',
-                      style: TextStyle(
+                    label: Text(
+                      pageDoc.hasSurpriseIntro
+                          ? 'Open Complete Card & Surprise'
+                          : 'Open Direct Card Preview',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
@@ -229,6 +232,33 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                     style: ElevatedButton.styleFrom(
                       backgroundColor: lovio.accent,
                       padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                // Edit Page Button
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      context.push(AppRoutes.createPageEditor);
+                    },
+                    icon: Icon(Icons.edit_rounded,
+                        color: lovio.accent, size: 18),
+                    label: Text(
+                      'Edit in Studio',
+                      style: TextStyle(
+                        color: lovio.accent,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: BorderSide(color: lovio.accent.withOpacity(0.5)),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
                       ),

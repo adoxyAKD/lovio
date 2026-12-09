@@ -15,6 +15,11 @@ class AppRoutes {
   static const String createPageWrite = '/create/page/write';
   static const String createPageEditor = '/create/page/editor';
   static const String createPagePreview = '/create/page/preview';
+  static const String createPageCustomizeSurprise =
+      '/create/page/customize-surprise';
+  static const String createPageCompletePreview =
+      '/create/page/complete-preview';
+  static const String createPageFinalShare = '/create/page/final-share';
   static const String moments = '/moments';
   static const String inbox = '/inbox';
 

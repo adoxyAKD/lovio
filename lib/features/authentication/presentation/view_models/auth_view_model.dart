@@ -69,22 +69,41 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> _init() async {
-    // 1. Load cached user profile immediately with 0ms delay
-    final cachedUser = await AuthPreferences.getCachedUser();
-    final hasSeen = await AuthPreferences.hasSeenSignUp();
+    // 1. Load cached user profile & onboarding flag in parallel
+    final results = await Future.wait<dynamic>([
+      AuthPreferences.getCachedUser(),
+      AuthPreferences.hasSeenSignUp(),
+    ]);
+    final cachedUser = results[0] as UserEntity?;
+    final hasSeen = results[1] as bool;
+
     if (cachedUser != null && mounted) {
       state = state.copyWith(
         user: cachedUser,
         isLoading: false,
         isFirstTime: false,
       );
+      // Defer network auth verification until after first frame renders
+      Future<void>.delayed(Duration.zero, () {
+        if (mounted) _refreshAuthAndSubscribe(cachedUser, hasSeen);
+      });
+      return;
     }
 
-    // 2. Fetch latest user from repository (Firebase / REST)
+    // No cached user: query current session quickly (bounded so offline never hangs startup)
+    await _refreshAuthAndSubscribe(cachedUser, hasSeen);
+  }
+
+  Future<void> _refreshAuthAndSubscribe(
+    UserEntity? cachedUser,
+    bool hasSeen,
+  ) async {
     try {
-      final initialUser = await _repository.getCurrentUser();
+      final initialUser = await _repository
+          .getCurrentUser()
+          .timeout(const Duration(seconds: 3), onTimeout: () => cachedUser);
       if (initialUser != null) {
-        await AuthPreferences.saveCachedUser(initialUser);
+        unawaited(AuthPreferences.saveCachedUser(initialUser));
       }
       if (!mounted) return;
       state = state.copyWith(
@@ -94,13 +113,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
     } catch (_) {
       if (!mounted) return;
-      state = state.copyWith(isLoading: false);
+      state = state.copyWith(
+        isLoading: false,
+        isFirstTime: !hasSeen,
+      );
     }
 
-    _authSubscription = _repository.watchAuthState().listen((user) async {
+    if (!mounted) return;
+    _authSubscription ??= _repository.watchAuthState().listen((user) async {
       if (!mounted) return;
       if (user != null) {
-        await AuthPreferences.saveCachedUser(user);
+        unawaited(AuthPreferences.saveCachedUser(user));
       }
       state = state.copyWith(
         user: user,

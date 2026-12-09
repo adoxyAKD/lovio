@@ -61,6 +61,25 @@ android {
             signingConfig signingConfigs.debug
         }
     }
+
+    def isDebugTask = gradle.startParameter.taskNames.any { it.toLowerCase().contains('debug') }
+    packaging {
+        jniLibs {
+            // Flutter 3.19 debug engine artifacts bundle a 233 MB Vulkan validation layer
+            // that inflates debug APKs >400 MB and triggers OOM in packageDebug & CLI SHA checks.
+            excludes += ['**/libVkLayer_khronos_validation.so']
+
+            // Compress native libs in debug builds and drop emulator ABIs when targeting ARM devices
+            // so wireless ADB installs stay small (~45-55 MB) and avoid Wi-Fi ADB timeouts.
+            if (isDebugTask) {
+                useLegacyPackaging = true
+            }
+            def tp = project.findProperty('target-platform')?.toString() ?: ''
+            if (tp && !tp.contains('x86') && !tp.contains('x64')) {
+                excludes += ['**/x86/**', '**/x86_64/**']
+            }
+        }
+    }
 }
 
 flutter {

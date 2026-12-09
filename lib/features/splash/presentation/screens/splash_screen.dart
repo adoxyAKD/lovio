@@ -31,8 +31,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   late final Animation<double> _fadeAnimation;
   late final Animation<double> _taglineFadeAnimation;
 
-  Timer? _navigationTimer;
-  Timer? _retryTimer;
+  Timer? _minDisplayTimer;
+  Timer? _maxWaitTimer;
+  bool _minDisplayElapsed = false;
   bool _hasNavigated = false;
 
   @override
@@ -41,59 +42,61 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 420),
     );
 
-    _scaleAnimation = Tween<double>(begin: 0.82, end: 1.0).animate(
+    _scaleAnimation = Tween<double>(begin: 0.88, end: 1.0).animate(
       CurvedAnimation(
         parent: _animController,
-        curve: const Interval(0.0, 0.7, curve: Curves.easeOutBack),
+        curve: const Interval(0.0, 0.78, curve: Curves.easeOutCubic),
       ),
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _animController,
-        curve: const Interval(0.0, 0.5, curve: Curves.easeIn),
+        curve: const Interval(0.0, 0.65, curve: Curves.easeOut),
       ),
     );
 
     _taglineFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _animController,
-        curve: const Interval(0.4, 0.95, curve: Curves.easeOut),
+        curve: const Interval(0.25, 1.0, curve: Curves.easeOut),
       ),
     );
 
     _animController.forward();
-
-    // Show splash screen for minimum 5 seconds as requested
     _scheduleNavigation();
   }
 
   void _scheduleNavigation() {
-    // Wait minimum 5 seconds for the branded splash reveal and experience
-    _navigationTimer = Timer(const Duration(seconds: 5), () {
-      _checkAndNavigate();
-    });
-  }
-
-  void _checkAndNavigate() {
-    if (_hasNavigated || !mounted) return;
-
-    final authState = ref.read(authProvider);
-
-    // If still loading, wait a maximum of 400ms more before making a deterministic routing decision
-    if (authState.isLoading) {
-      _retryTimer = Timer(const Duration(milliseconds: 350), () {
-        if (mounted && !_hasNavigated) {
-          _performNavigation();
-        }
-      });
+    // Immediate fast-path if a cold-start deep link is already waiting
+    if (DeepLinkService.instance.pendingToken != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _performNavigation());
       return;
     }
 
-    _performNavigation();
+    // Wait only a crisp visual entrance (~450ms) and leave immediately once auth settles
+    _minDisplayTimer = Timer(const Duration(milliseconds: 450), () {
+      _minDisplayElapsed = true;
+      _tryNavigateWhenReady();
+    });
+
+    // Strict safety cap so slow networks or offline launches never hang on Splash
+    _maxWaitTimer = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted && !_hasNavigated) {
+        _performNavigation();
+      }
+    });
+  }
+
+  void _tryNavigateWhenReady() {
+    if (_hasNavigated || !mounted || !_minDisplayElapsed) return;
+    if (!ref.read(authProvider).isLoading ||
+        DeepLinkService.instance.pendingToken != null) {
+      _performNavigation();
+    }
   }
 
   void _performNavigation() {
@@ -126,14 +129,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   void dispose() {
-    _navigationTimer?.cancel();
-    _retryTimer?.cancel();
+    _minDisplayTimer?.cancel();
+    _maxWaitTimer?.cancel();
     _animController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // React immediately when auth resolves instead of polling or waiting extra seconds
+    ref.listen<AuthState>(authProvider, (_, next) {
+      if (!next.isLoading) {
+        _tryNavigateWhenReady();
+      }
+    });
+
     final themeState = ref.watch(themeProvider);
     final preset = themeState.currentPreset;
     final lovio = context.lovioColors;
@@ -238,7 +248,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Glowing App Logo Container dynamically styled for the theme
+                        // Lightweight Glowing App Logo Container
                         Container(
                           width: 104,
                           height: 104,
@@ -247,26 +257,22 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             boxShadow: [
                               BoxShadow(
                                 color: isGradient
-                                    ? Colors.black.withOpacity(0.25)
+                                    ? Colors.black.withOpacity(0.22)
                                     : preset.primaryColor.withOpacity(
-                                        isDark ? 0.50 : 0.35),
-                                blurRadius: 36,
-                                spreadRadius: 4,
-                                offset: const Offset(0, 10),
-                              ),
-                              BoxShadow(
-                                color: Colors.white.withOpacity(0.35),
-                                blurRadius: 24,
-                                spreadRadius: -2,
+                                        isDark ? 0.42 : 0.28),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
                               ),
                             ],
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(28),
                             child: Image.asset(
-                              'assets/images/app_logo.png',
+                              'assets/images/app_logo_small.png',
                               width: 104,
                               height: 104,
+                              cacheWidth: 312,
+                              cacheHeight: 312,
                               fit: BoxFit.cover,
                             ),
                           ),
@@ -283,18 +289,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             color: isDarkSurface
                                 ? Colors.white
                                 : lovio.textPrimary,
-                            shadows: [
-                              Shadow(
-                                color: (isDarkSurface
-                                        ? (isGradient
-                                            ? Colors.black.withOpacity(0.35)
-                                            : preset.primaryColor)
-                                        : preset.primaryColor)
-                                    .withOpacity(isDarkSurface ? 0.45 : 0.22),
-                                blurRadius: isDarkSurface ? 20 : 16,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
                           ),
                         ),
                         const SizedBox(height: 8),

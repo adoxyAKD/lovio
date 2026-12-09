@@ -143,12 +143,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // Verify Create Hub Screen is visible with creation options
-    expect(find.text('Express Your Heart'), findsOneWidget);
+    // Verify redesigned Create Studio is visible with creation options
+    expect(find.text('Craft a Heartfelt Keepsake'), findsOneWidget);
+    expect(find.text('Create a Page'), findsOneWidget);
     expect(find.text('Create Short Book'), findsOneWidget);
 
     // Scroll down to check Saved Content section
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -520));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Saved Content & Drafts'), findsOneWidget);
   });
