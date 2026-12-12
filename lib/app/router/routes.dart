@@ -20,6 +20,8 @@ class AppRoutes {
   static const String createPageCompletePreview =
       '/create/page/complete-preview';
   static const String createPageFinalShare = '/create/page/final-share';
+  static const String createSamples = '/create/samples';
+  static const String createShortBook = '/create/short-book';
   static const String moments = '/moments';
   static const String inbox = '/inbox';
 

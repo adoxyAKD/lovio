@@ -583,6 +583,10 @@ class PageElementModel {
   final int borderColor;
   final double width;
   final double height;
+  final double imageScale; // 1.0..2.5 crop zoom
+  final double imageOffsetX; // -1.0..1.0 focal pan X
+  final double imageOffsetY; // -1.0..1.0 focal pan Y
+  final String imageFit; // 'cover' | 'contain'
 
   // Sticker Properties
   final String? stickerSymbol;
@@ -621,6 +625,10 @@ class PageElementModel {
     this.borderColor = 0xFFFFFFFF,
     this.width = 160.0,
     this.height = 160.0,
+    this.imageScale = 1.0,
+    this.imageOffsetX = 0.0,
+    this.imageOffsetY = 0.0,
+    this.imageFit = 'cover',
     this.stickerSymbol,
     this.stickerAnimation = StickerAnimationEffect.none,
     this.decorativeType,
@@ -654,6 +662,10 @@ class PageElementModel {
     int? borderColor,
     double? width,
     double? height,
+    double? imageScale,
+    double? imageOffsetX,
+    double? imageOffsetY,
+    String? imageFit,
     String? stickerSymbol,
     StickerAnimationEffect? stickerAnimation,
     String? decorativeType,
@@ -686,6 +698,10 @@ class PageElementModel {
       borderColor: borderColor ?? this.borderColor,
       width: width ?? this.width,
       height: height ?? this.height,
+      imageScale: imageScale ?? this.imageScale,
+      imageOffsetX: imageOffsetX ?? this.imageOffsetX,
+      imageOffsetY: imageOffsetY ?? this.imageOffsetY,
+      imageFit: imageFit ?? this.imageFit,
       stickerSymbol: stickerSymbol ?? this.stickerSymbol,
       stickerAnimation: stickerAnimation ?? this.stickerAnimation,
       decorativeType: decorativeType ?? this.decorativeType,
@@ -720,6 +736,10 @@ class PageElementModel {
         'borderColor': borderColor,
         'width': width,
         'height': height,
+        'imageScale': imageScale,
+        'imageOffsetX': imageOffsetX,
+        'imageOffsetY': imageOffsetY,
+        'imageFit': imageFit,
         'stickerSymbol': stickerSymbol,
         'stickerAnimation': stickerAnimation.toString().split('.').last,
         'decorativeType': decorativeType,
@@ -760,6 +780,13 @@ class PageElementModel {
       borderColor: json['borderColor'] as int? ?? 0xFFFFFFFF,
       width: (json['width'] as num?)?.toDouble() ?? 160.0,
       height: (json['height'] as num?)?.toDouble() ?? 160.0,
+      imageScale:
+          ((json['imageScale'] as num?)?.toDouble() ?? 1.0).clamp(1.0, 3.0),
+      imageOffsetX:
+          ((json['imageOffsetX'] as num?)?.toDouble() ?? 0.0).clamp(-1.0, 1.0),
+      imageOffsetY:
+          ((json['imageOffsetY'] as num?)?.toDouble() ?? 0.0).clamp(-1.0, 1.0),
+      imageFit: json['imageFit'] as String? ?? 'cover',
       stickerSymbol: json['stickerSymbol'] as String?,
       stickerAnimation: StickerAnimationEffect.values.firstWhere(
         (e) => e.toString().split('.').last == json['stickerAnimation'],

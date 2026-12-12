@@ -12,6 +12,8 @@ import '../../features/creation/presentation/screens/page_editor_screen.dart';
 import '../../features/creation/presentation/screens/complete_preview_screen.dart';
 import '../../features/creation/presentation/screens/final_share_preview_screen.dart';
 import '../../features/creation/presentation/screens/page_preview_screen.dart';
+import '../../features/creation/presentation/screens/sample_preview_gallery_screen.dart';
+import '../../features/creation/presentation/screens/short_book_creator_screen.dart';
 import '../../features/creation/presentation/screens/surprise_customization_screen.dart';
 import '../../features/creation/presentation/screens/shared_card_viewer_screen.dart';
 import '../../features/explore/presentation/screens/explore_screen.dart';
@@ -254,6 +256,37 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           child: const FinalSharePreviewScreen(),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.createSamples,
+        name: 'createSamples',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          final category = extra is Map && extra['category'] is String
+              ? extra['category'] as String
+              : 'page';
+          return MaterialPage(
+            key: state.pageKey,
+            child: SamplePreviewGalleryScreen(initialCategory: category),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.createShortBook,
+        name: 'createShortBook',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          final openTemplates =
+              extra is Map && extra['openTemplates'] == true;
+          return MaterialPage(
+            key: state.pageKey,
+            child: ShortBookCreatorScreen(
+              openTemplatesOnStart: openTemplates,
+            ),
+          );
+        },
       ),
 
       // Shared Card Deep Link / Viewer Routes (Accessible from WhatsApp or Web)

@@ -1592,11 +1592,278 @@
       }
 
       globalCardDoc = data;
-      if (data.hasSurpriseIntro === false) {
+      if (data.kind === 'miniBook') {
+        prepareMiniBookStage(data);
+      } else if (data.hasSurpriseIntro === false) {
         prepareDirectCardStage(data);
       } else {
         prepareSurpriseStage(data);
       }
+    }
+
+    function prepareMiniBookStage(book) {
+      document.getElementById('loadingView').style.display = 'none';
+      document.getElementById('viewerTopControls').style.display = 'flex';
+      showBannerIfAllowed();
+      const fc = book.frontCover || {};
+      const bc = book.backCover || {};
+      const pages = Array.isArray(book.pages) ? book.pages : [];
+      const total = pages.length + 2;
+      let spread = 0;
+
+      document.getElementById('sheetCardTitle').textContent = fc.title || book.title || 'Lovio Mini Book';
+      document.title = `${fc.title || book.title || 'Lovio Mini Book'} – Lovio`;
+      const replayBtn = document.getElementById('replayFloatingBtn');
+      if (replayBtn) replayBtn.style.display = 'none';
+
+      const stage = document.getElementById('cardStage') || document.body;
+      stage.style.position = 'fixed';
+      stage.style.inset = '0';
+      stage.style.display = 'flex';
+      stage.style.alignItems = 'center';
+      stage.style.justifyContent = 'center';
+      stage.style.padding = '74px 16px 24px';
+      stage.style.boxSizing = 'border-box';
+      stage.style.overflow = 'hidden';
+
+      const toCssColor = (n, fallback) => {
+        if (typeof n !== 'number') return fallback;
+        return '#' + (n & 0xFFFFFF).toString(16).padStart(6, '0');
+      };
+
+      const coverFrameCss = (coverStyle, accentHex) => {
+        if (coverStyle === 'leatherFoil') {
+          return `border:2px solid rgba(255,215,120,0.65);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.2);`;
+        }
+        if (coverStyle === 'velvetNoir') {
+          return `border:2px solid ${accentHex};box-shadow:inset 0 0 18px rgba(0,0,0,0.35);`;
+        }
+        if (coverStyle === 'floralWatercolor') {
+          return `border:1.5px solid ${accentHex};`;
+        }
+        return `border:1.5px solid rgba(255,255,255,0.28);`;
+      };
+
+      const renderBookBorderHtml = (borderStyle, borderColorVal, borderWidthVal) => {
+        if (!borderStyle || borderStyle === 'none') return '';
+        const col = toCssColor(borderColorVal, '#e11d48');
+        const w = Math.max(1, Number(borderWidthVal || 2));
+        if (borderStyle === 'thin') {
+          return `<div style="position:absolute;inset:8px;border:${w}px solid ${col};border-radius:10px;pointer-events:none;z-index:2;"></div>`;
+        }
+        if (borderStyle === 'doubleGold') {
+          return `<div style="position:absolute;inset:8px;border:${w}px solid ${col};border-radius:10px;pointer-events:none;z-index:2;"></div><div style="position:absolute;inset:13px;border:1px solid ${col};opacity:0.75;border-radius:7px;pointer-events:none;z-index:2;"></div>`;
+        }
+        if (borderStyle === 'dashedJournal') {
+          return `<div style="position:absolute;inset:9px;border:${w}px dashed ${col};border-radius:10px;pointer-events:none;z-index:2;"></div>`;
+        }
+        if (borderStyle === 'ornateCorners') {
+          return `
+            <div style="position:absolute;inset:9px;border:1px solid ${col};opacity:0.45;border-radius:8px;pointer-events:none;z-index:2;"></div>
+            <div style="position:absolute;left:7px;top:7px;width:16px;height:16px;border-top:2.5px solid ${col};border-left:2.5px solid ${col};pointer-events:none;z-index:2;"></div>
+            <div style="position:absolute;right:7px;top:7px;width:16px;height:16px;border-top:2.5px solid ${col};border-right:2.5px solid ${col};pointer-events:none;z-index:2;"></div>
+            <div style="position:absolute;left:7px;bottom:7px;width:16px;height:16px;border-bottom:2.5px solid ${col};border-left:2.5px solid ${col};pointer-events:none;z-index:2;"></div>
+            <div style="position:absolute;right:7px;bottom:7px;width:16px;height:16px;border-bottom:2.5px solid ${col};border-right:2.5px solid ${col};pointer-events:none;z-index:2;"></div>
+          `;
+        }
+        return '';
+      };
+
+      const renderSpread = () => {
+        let html = '';
+        let bgCss = 'linear-gradient(135deg,#831843,#db2777)';
+        let fgCss = '#ffffff';
+        let extraCardCss = '';
+        let bgOverlayHtml = '';
+        let activePage = null;
+
+        if (spread === 0) {
+          const cols = Array.isArray(fc.themeColors) && fc.themeColors.length >= 2 ? fc.themeColors : [0x831843, 0xDB2777];
+          bgCss = `linear-gradient(135deg,${toCssColor(cols[0], '#831843')},${toCssColor(cols[1], '#db2777')})`;
+          fgCss = toCssColor(fc.textColor, '#ffffff');
+          const accCss = toCssColor(fc.accentColor, '#f472b6');
+          extraCardCss = coverFrameCss(fc.coverStyle, accCss);
+          const fcFont = escapeHtml(fc.fontFamily || 'Georgia');
+          html = `
+            <div style="font-size:36px;margin-bottom:10px;position:relative;z-index:3;">${escapeHtml(fc.badgeEmoji || '📖')}</div>
+            ${fc.imagePath && !isLocalAndroidPath(fc.imagePath) ? `<img src="${escapeHtml(fc.imagePath)}" style="width:110px;height:110px;object-fit:cover;border-radius:14px;margin-bottom:12px;border:2px solid rgba(255,255,255,0.5);position:relative;z-index:3;">` : ''}
+            <h2 style="margin:0 0 8px;font-size:24px;font-family:'${fcFont}',Georgia,serif;position:relative;z-index:3;">${escapeHtml(fc.title || 'Mini Book')}</h2>
+            <p style="margin:0 0 14px;font-size:13px;opacity:0.86;font-style:italic;position:relative;z-index:3;">${escapeHtml(fc.subtitle || '')}</p>
+            <div style="font-size:11px;letter-spacing:1px;opacity:0.85;color:${accCss};position:relative;z-index:3;">${escapeHtml(fc.dedication || '')}</div>
+          `;
+        } else if (spread >= pages.length + 1) {
+          // Always mirror Front Cover theme & visual identity on the Back Cover
+          const fcCols = Array.isArray(fc.themeColors) && fc.themeColors.length >= 2 ? fc.themeColors : [0x831843, 0xDB2777];
+          const cols = fcCols.length >= 2 ? fcCols : (Array.isArray(bc.themeColors) && bc.themeColors.length >= 2 ? bc.themeColors : [0x581C87, 0x831843]);
+          bgCss = `linear-gradient(135deg,${toCssColor(cols[0], '#831843')},${toCssColor(cols[1], '#db2777')})`;
+          fgCss = toCssColor(fc.textColor !== undefined ? fc.textColor : bc.textColor, '#ffffff');
+          const accCss = toCssColor(fc.accentColor !== undefined ? fc.accentColor : bc.accentColor, '#f472b6');
+          extraCardCss = coverFrameCss(fc.coverStyle || bc.coverStyle, accCss);
+          const bcFont = escapeHtml(fc.fontFamily || bc.fontFamily || 'Georgia');
+          const badge = fc.badgeEmoji || bc.badgeEmoji || '📖';
+          if (fc.imagePath && !isLocalAndroidPath(fc.imagePath)) {
+            bgOverlayHtml = `<img src="${escapeHtml(fc.imagePath)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.18;pointer-events:none;z-index:1;">`;
+          }
+          html = `
+            <div style="font-size:28px;margin-bottom:8px;position:relative;z-index:3;">${escapeHtml(badge)}</div>
+            <h2 style="margin:0 0 10px;font-size:22px;font-family:'${bcFont}',Georgia,serif;position:relative;z-index:3;">${escapeHtml(bc.headline || 'Always Yours')}</h2>
+            <p style="margin:0 0 14px;font-size:13.5px;line-height:1.6;opacity:0.9;position:relative;z-index:3;">${escapeHtml(bc.blurb || '')}</p>
+            <div style="font-size:13px;font-weight:700;color:${accCss};position:relative;z-index:3;">${escapeHtml(bc.signature || '')}</div>
+          `;
+        } else {
+          const p = pages[spread - 1] || {};
+          activePage = p;
+          const pBg = p.backgroundConfig || null;
+          if (pBg && pBg.type === 'solid' && pBg.solidColor) {
+            bgCss = toCssColor(pBg.solidColor, '#fffbf7');
+          } else if (pBg && Array.isArray(pBg.gradientColors) && pBg.gradientColors.length >= 2) {
+            bgCss = `linear-gradient(135deg,${toCssColor(pBg.gradientColors[0], '#fffbf7')},${toCssColor(pBg.gradientColors[1], '#fff1f2')})`;
+          } else {
+            const cols = Array.isArray(p.backgroundColors) && p.backgroundColors.length >= 2 ? p.backgroundColors : [0xFFFBF7, 0xFFF1F2];
+            bgCss = `linear-gradient(135deg,${toCssColor(cols[0], '#fffbf7')},${toCssColor(cols[1], '#fff1f2')})`;
+          }
+          fgCss = toCssColor(p.textColor, '#1e1b2e');
+          const accCss = toCssColor(p.accentColor, '#be185d');
+          if (pBg && pBg.imagePath && !isLocalAndroidPath(pBg.imagePath)) {
+            const blurPx = Number(pBg.blurSigma || 0);
+            const imgOpacity = pBg.imageOpacity !== undefined ? pBg.imageOpacity : 1;
+            bgOverlayHtml += `<img src="${escapeHtml(pBg.imagePath)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:${imgOpacity};${blurPx > 0 ? `filter:blur(${blurPx}px);transform:scale(1.06);` : ''}pointer-events:none;z-index:1;">`;
+          }
+          bgOverlayHtml += `<div id="bkPageParticles" class="particle-layer" style="z-index:1;"></div>`;
+          bgOverlayHtml += renderBookBorderHtml(p.borderStyle, p.borderColor, p.borderWidth);
+          const bodyWeight = p.isBold ? '700' : '500';
+          const bodyItalic = p.isItalic ? 'italic' : 'normal';
+          const bodyLs = `${p.letterSpacing !== undefined ? p.letterSpacing : 0.2}px`;
+          const bodyLh = `${p.lineHeight !== undefined ? p.lineHeight : 1.48}`;
+          const pFont = escapeHtml(p.fontFamily || 'Playfair Display');
+          html = `
+            <div style="position:relative;z-index:3;width:100%;display:flex;flex-direction:column;align-items:center;">
+              <div style="font-size:10px;font-weight:700;letter-spacing:1px;color:${accCss};margin-bottom:10px;">${escapeHtml((p.caption || `Page ${spread}`).toUpperCase())}</div>
+              ${p.imagePath && !isLocalAndroidPath(p.imagePath) ? `<img src="${escapeHtml(p.imagePath)}" style="width:100%;max-height:175px;object-fit:cover;border-radius:12px;margin-bottom:12px;">` : ''}
+              <h3 style="margin:0 0 8px;font-size:18px;color:${accCss};font-family:'${pFont}',Georgia,serif;">${escapeHtml(p.heading || '')}</h3>
+              <p style="margin:0;font-size:${Number(p.fontSize || 14)}px;font-family:'${pFont}',Georgia,serif;font-weight:${bodyWeight};font-style:${bodyItalic};letter-spacing:${bodyLs};line-height:${bodyLh};text-align:${escapeHtml(p.textAlign || 'center')};width:100%;">${escapeHtml(p.body || '')}</p>
+            </div>
+            <div id="bkPageElements" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4;"></div>
+          `;
+        }
+
+        // Full-screen blurred ambient theme backdrop matching active cover or page
+        const activeColors = activePage
+          ? ((activePage.backgroundConfig && Array.isArray(activePage.backgroundConfig.gradientColors) && activePage.backgroundConfig.gradientColors.length >= 2)
+              ? activePage.backgroundConfig.gradientColors
+              : (Array.isArray(activePage.backgroundColors) && activePage.backgroundColors.length >= 2
+                  ? activePage.backgroundColors
+                  : (Array.isArray(fc.themeColors) && fc.themeColors.length >= 2 ? fc.themeColors : [0x831843, 0xDB2777])))
+          : (Array.isArray(fc.themeColors) && fc.themeColors.length >= 2 ? fc.themeColors : [0x831843, 0xDB2777]);
+        const activeImg = activePage
+          ? ((activePage.backgroundConfig && activePage.backgroundConfig.imagePath) || activePage.imagePath)
+          : fc.imagePath;
+        stage.style.background = `radial-gradient(circle at center, rgba(255,255,255,0.08), rgba(8,10,18,0.68)), linear-gradient(135deg, ${toCssColor(activeColors[0], '#1e1b2e')}, ${toCssColor(activeColors[1], '#831843')})`;
+
+        const label = spread === 0 ? 'Front Cover' : (spread >= pages.length + 1 ? 'Back Cover' : `Page ${spread} of ${pages.length}`);
+        stage.innerHTML = `
+          ${activeImg && !isLocalAndroidPath(activeImg) ? `<img src="${escapeHtml(activeImg)}" style="position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;opacity:0.42;filter:blur(28px);pointer-events:none;z-index:0;">` : ''}
+          <div style="position:absolute;inset:0;background:radial-gradient(circle at center, rgba(0,0,0,0.12), rgba(5,7,14,0.56));pointer-events:none;z-index:0;"></div>
+          <div style="position:relative;z-index:2;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;">
+            <div style="width:min(calc((100dvh - 160px) * 280 / 390), 90vw, 430px);aspect-ratio:280/390;background:${bgCss};color:${fgCss};border-radius:6px 16px 16px 6px;box-shadow:8px 0 0 #e7e2d8,14px 18px 36px rgba(0,0,0,0.48);padding:26px 22px 26px 28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative;overflow:hidden;box-sizing:border-box;transition:transform 0.35s ease;${extraCardCss}">
+              ${bgOverlayHtml}
+              <div style="position:absolute;left:0;top:0;bottom:0;width:14px;background:linear-gradient(90deg,rgba(0,0,0,0.28),transparent);z-index:5;pointer-events:none;"></div>
+              ${html}
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <button id="bkPrevBtn" ${spread <= 0 ? 'disabled' : ''} style="padding:8px 14px;border-radius:16px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.55);color:#fff;font-weight:700;cursor:pointer;opacity:${spread <= 0 ? 0.4 : 1};backdrop-filter:blur(10px);">◀ Prev</button>
+              <span style="font-size:12px;font-weight:700;color:#fff;padding:6px 14px;border-radius:14px;background:rgba(0,0,0,0.52);border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(10px);">${label}</span>
+              <button id="bkNextBtn" ${spread >= total - 1 ? 'disabled' : ''} style="padding:8px 14px;border-radius:16px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.55);color:#fff;font-weight:700;cursor:pointer;opacity:${spread >= total - 1 ? 0.4 : 1};backdrop-filter:blur(10px);">Next ▶</button>
+            </div>
+          </div>
+        `;
+        if (activePage) {
+          const particlesEl = document.getElementById('bkPageParticles');
+          const bgCfg = activePage.backgroundConfig;
+          if (particlesEl && bgCfg && bgCfg.animationEffect && bgCfg.animationEffect !== 'none') {
+            injectParticles(particlesEl, bgCfg.animationEffect, bgCfg.animationSpeed || 1.0);
+          }
+          const elementsEl = document.getElementById('bkPageElements');
+          const rawEls = Array.isArray(activePage.elements) ? [...activePage.elements] : [];
+          rawEls.sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
+          if (elementsEl) {
+            rawEls.forEach((elem) => {
+              const wrap = document.createElement('div');
+              wrap.style.position = 'absolute';
+              wrap.style.left = `${((Number(elem.x) || 0) / 280) * 100}%`;
+              wrap.style.top = `${((Number(elem.y) || 0) / 390) * 100}%`;
+              wrap.style.zIndex = elem.zIndex || 5;
+              const sc = Number(elem.scale || 1.0);
+              const rotDeg = (Number(elem.rotation || 0) * 180) / Math.PI;
+              wrap.style.transformOrigin = 'center center';
+              wrap.style.transform = `rotate(${rotDeg}deg) scale(${sc})`;
+              if (elem.type === 'text') {
+                const t = document.createElement('div');
+                t.textContent = elem.text || '';
+                t.style.maxWidth = '210px';
+                t.style.fontFamily = `'${elem.fontFamily || 'Playfair Display'}', serif`;
+                t.style.fontSize = `${Math.max(10, Number(elem.fontSize || 16) * 1.15)}px`;
+                t.style.color = toCssColor(elem.textColor, fgCss);
+                t.style.textAlign = elem.textAlign || 'center';
+                t.style.fontWeight = elem.isBold ? '700' : '400';
+                t.style.fontStyle = elem.isItalic ? 'italic' : 'normal';
+                t.style.lineHeight = `${elem.lineHeight || 1.35}`;
+                t.style.whiteSpace = 'pre-wrap';
+                wrap.appendChild(t);
+              } else if (elem.type === 'photo') {
+                const shape = elem.photoShape || 'roundedRectangle';
+                const w = Math.min(180, Number(elem.width || 110));
+                const h = shape === 'circle' ? w : Math.min(180, Number(elem.height || 110));
+                if (elem.imagePath && !isLocalAndroidPath(elem.imagePath)) {
+                  const img = document.createElement('img');
+                  img.src = elem.imagePath;
+                  img.className = 'element-photo';
+                  img.style.width = `${w}px`;
+                  img.style.height = `${h}px`;
+                  img.style.objectFit = elem.imageFit === 'contain' ? 'contain' : 'cover';
+                  const ox = 50 - ((Number(elem.imageOffsetX) || 0) * 50);
+                  const oy = 50 - ((Number(elem.imageOffsetY) || 0) * 50);
+                  img.style.objectPosition = `${ox}% ${oy}%`;
+                  if (Number(elem.imageScale || 1) > 1.01) {
+                    img.style.transformOrigin = `${ox}% ${oy}%`;
+                    img.style.transform = `scale(${Number(elem.imageScale)})`;
+                  }
+                  if (elem.borderWidth) {
+                    img.style.border = `${elem.borderWidth}px solid ${toCssColor(elem.borderColor, '#ffffff')}`;
+                  }
+                  applyShapeClass(img, shape);
+                  wrap.appendChild(img);
+                } else {
+                  const ph = document.createElement('div');
+                  ph.className = 'element-photo-placeholder';
+                  ph.style.width = `${w}px`;
+                  ph.style.height = `${h}px`;
+                  applyShapeClass(ph, shape);
+                  ph.innerHTML = `<div class="heart-circle">📸</div><div class="caption-text">Memory</div>`;
+                  wrap.appendChild(ph);
+                }
+              } else if (elem.type === 'sticker') {
+                const st = document.createElement('div');
+                st.textContent = elem.stickerSymbol || '❤️';
+                st.style.fontSize = '38px';
+                st.style.lineHeight = '1.1';
+                const anim = elem.stickerAnimation || 'none';
+                if (anim === 'pulse' || anim === 'heartbeat') st.classList.add('anim-pulse');
+                else if (anim === 'bounce' || anim === 'bouncing') st.classList.add('anim-bounce');
+                else if (anim === 'float' || anim === 'floating') st.classList.add('anim-float');
+                else if (anim === 'shake' || anim === 'rotating') st.classList.add('anim-shake');
+                wrap.appendChild(st);
+              }
+              elementsEl.appendChild(wrap);
+            });
+          }
+        }
+        const prevBtn = document.getElementById('bkPrevBtn');
+        const nextBtn = document.getElementById('bkNextBtn');
+        if (prevBtn) prevBtn.onclick = () => { if (spread > 0) { spread--; renderSpread(); } };
+        if (nextBtn) nextBtn.onclick = () => { if (spread < total - 1) { spread++; renderSpread(); } };
+      };
+      renderSpread();
     }
 
     function prepareDirectCardStage(doc) {

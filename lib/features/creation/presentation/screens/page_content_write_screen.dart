@@ -15,6 +15,7 @@ import '../../constants/page_editor_assets.dart';
 import '../../domain/entities/page_document.dart';
 import '../view_models/page_editor_view_model.dart';
 import '../widgets/creation_step_indicator.dart';
+import '../widgets/lovio_modern_sheet.dart';
 
 class PageContentWriteScreen extends ConsumerStatefulWidget {
   const PageContentWriteScreen({super.key});
@@ -348,10 +349,10 @@ class _PageContentWriteScreenState
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        final isCompact = constraints.maxHeight < 460;
+                        final isCompact = constraints.maxHeight < 500;
                         final editorMinHeight = math.max(
-                          240.0,
-                          constraints.maxHeight - (isCompact ? 110.0 : 148.0),
+                          200.0,
+                          constraints.maxHeight - (isCompact ? 124.0 : 158.0),
                         );
 
                         return SingleChildScrollView(
@@ -551,27 +552,51 @@ class _PageContentWriteScreenState
       curve: Curves.easeOutCubic,
       constraints: BoxConstraints(minHeight: minHeight),
       decoration: BoxDecoration(
-        color: lovio.surface,
-        borderRadius: BorderRadius.circular(26),
-        boxShadow: AppShadows.softCard,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            lovio.surface,
+            Color.lerp(lovio.surface, lovio.accent, 0.035) ?? lovio.surface,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          ...AppShadows.softCard,
+          BoxShadow(
+            color: _isEditorFocused
+                ? lovio.accent.withOpacity(0.16)
+                : lovio.accent.withOpacity(0.06),
+            blurRadius: _isEditorFocused ? 26 : 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
         border: Border.all(
           color: _isEditorFocused
-              ? lovio.accent.withOpacity(0.45)
-              : lovio.border,
-          width: _isEditorFocused ? 1.4 : 1.0,
+              ? lovio.accent.withOpacity(0.52)
+              : lovio.border.withOpacity(0.9),
+          width: _isEditorFocused ? 1.5 : 1.0,
         ),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Clean Integrated Card Title Input
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
-                child: TextField(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 3.5,
+                  decoration: BoxDecoration(
+                    gradient: lovio.primaryGradient,
+                  ),
+                ),
+                // Clean Integrated Card Title Input
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
+                  child: TextField(
                   controller: _titleController,
                   focusNode: _titleFocusNode,
                   maxLines: 2,
@@ -627,7 +652,7 @@ class _PageContentWriteScreenState
                   controller: _messageController,
                   focusNode: _messageFocusNode,
                   maxLines: null,
-                  minLines: 8,
+                  minLines: 6,
                   maxLength: _maxMessageLength,
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,
                   buildCounter: (_,
@@ -667,8 +692,9 @@ class _PageContentWriteScreenState
 
           // Minimal Bottom Bar: Single Inspiration Icon + Subtle 0/500 Counter
           Container(
-            padding: const EdgeInsets.fromLTRB(14, 10, 18, 14),
+            padding: const EdgeInsets.fromLTRB(16, 11, 18, 14),
             decoration: BoxDecoration(
+              color: lovio.background.withOpacity(0.42),
               border: Border(
                 top: BorderSide(
                   color: lovio.border.withOpacity(0.55),
@@ -679,7 +705,7 @@ class _PageContentWriteScreenState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Single Clean Inspiration Icon inside the Writing Area
+                // Single Clean Inspiration Pill inside the Writing Area
                 Tooltip(
                   message: 'Inspiration messages',
                   child: Semantics(
@@ -688,16 +714,38 @@ class _PageContentWriteScreenState
                     child: AnimatedPressable(
                       onPressed: _showInspirationSheet,
                       child: Container(
-                        width: 38,
-                        height: 38,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: lovio.accent.withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(12),
+                          gradient: LinearGradient(
+                            colors: [
+                              lovio.accent.withOpacity(0.14),
+                              lovio.primary.withOpacity(0.08),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: lovio.accent.withOpacity(0.24),
+                          ),
                         ),
-                        child: Icon(
-                          Icons.auto_awesome_outlined,
-                          size: 19,
-                          color: lovio.accent,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_outlined,
+                              size: 17,
+                              color: lovio.accent,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Ideas',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: lovio.accent,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -753,6 +801,7 @@ class _PageContentWriteScreenState
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -799,68 +848,17 @@ class _InspirationPickerSheetState extends State<_InspirationPickerSheet> {
     final lovio = context.lovioColors;
     final filtered = _filteredPrompts;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.78,
-      ),
-      decoration: BoxDecoration(
-        color: lovio.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: AppShadows.floating,
-      ),
+    return LovioGlassSheetContainer(
+      maxHeightFraction: 0.80,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: 12),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: lovio.border,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: lovio.accent.withOpacity(0.10),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    color: lovio.accent,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Words to spark yours',
-                        style: GoogleFonts.playfairDisplay(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: lovio.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Tap any note to insert it, then make it uniquely yours.',
-                        style: AppTextStyles.bodySmall(
-                          color: lovio.textSecondary,
-                        ).copyWith(fontSize: 12.5),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+          const Padding(
+            padding: EdgeInsets.fromLTRB(22, 14, 22, 12),
+            child: LovioGlassSheetHeader(
+              icon: Icons.auto_awesome_rounded,
+              title: 'Words to spark yours',
+              subtitle: 'Tap any note to insert it, then make it uniquely yours.',
             ),
           ),
 
@@ -1073,68 +1071,17 @@ class _UnsavedDraftsSheetState extends State<_UnsavedDraftsSheet> {
   Widget build(BuildContext context) {
     final lovio = context.lovioColors;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.72,
-      ),
-      decoration: BoxDecoration(
-        color: lovio.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: AppShadows.floating,
-      ),
+    return LovioGlassSheetContainer(
+      maxHeightFraction: 0.74,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: 12),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: lovio.border,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: lovio.accent.withOpacity(0.10),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.history_edu_rounded,
-                    color: lovio.accent,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Saved Drafts',
-                        style: GoogleFonts.playfairDisplay(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: lovio.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Pick up right where you left off.',
-                        style: AppTextStyles.bodySmall(
-                          color: lovio.textSecondary,
-                        ).copyWith(fontSize: 12.5),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+          const Padding(
+            padding: EdgeInsets.fromLTRB(22, 14, 22, 12),
+            child: LovioGlassSheetHeader(
+              icon: Icons.history_edu_rounded,
+              title: 'Saved Drafts',
+              subtitle: 'Pick up right where you left off.',
             ),
           ),
           if (_drafts.isEmpty)

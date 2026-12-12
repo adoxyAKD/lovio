@@ -4,15 +4,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/routes.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_shadows.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/animated_pressable.dart';
+import '../../constants/mini_book_templates.dart';
 import '../../domain/entities/creation_document.dart';
-import '../../domain/entities/creation_item.dart';
+import '../../domain/entities/page_document.dart';
 import '../view_models/creations_view_model.dart';
 import '../view_models/page_editor_view_model.dart';
+import '../view_models/short_book_view_model.dart';
+import '../widgets/lovio_modern_sheet.dart';
 
 class CreateHubScreen extends ConsumerWidget {
   const CreateHubScreen({super.key});
@@ -23,74 +25,27 @@ class CreateHubScreen extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.48),
       builder: (sheetCtx) {
-        final lovio = context.lovioColors;
-        return Container(
+        return LovioGlassSheetContainer(
+          maxHeightFraction: 0.88,
           padding: EdgeInsets.fromLTRB(
             20,
-            14,
+            6,
             20,
             MediaQuery.of(sheetCtx).padding.bottom + 24,
           ),
-          decoration: BoxDecoration(
-            color: lovio.surface,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(32)),
-            boxShadow: AppShadows.floating,
-            border: Border(top: BorderSide(color: lovio.border)),
-          ),
           child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 4.5,
-                    decoration: BoxDecoration(
-                      color: lovio.border,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        gradient: lovio.primaryGradient,
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: lovio.glow,
-                      ),
-                      child: const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Choose Card Experience',
-                            style: AppTextStyles.headlineSmall(
-                              color: lovio.textPrimary,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            'Pick how your loved one opens your card',
-                            style: AppTextStyles.bodySmall(
-                              color: lovio.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 12),
+                const LovioGlassSheetHeader(
+                  icon: Icons.auto_awesome_rounded,
+                  title: 'Choose Card Experience',
+                  subtitle: 'Pick how your loved one opens your card',
                 ),
                 const SizedBox(height: 18),
 
@@ -159,280 +114,6 @@ class CreateHubScreen extends ConsumerWidget {
     );
   }
 
-  void _showCreateDialog(
-    BuildContext context,
-    WidgetRef ref, {
-    required String defaultTitle,
-    required CreationType type,
-    required LinearGradient gradient,
-    required String gradientKey,
-  }) {
-    final titleController = TextEditingController(text: defaultTitle);
-    bool syncToCloud = false;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (bottomSheetContext) {
-        final lovio = context.lovioColors;
-
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Container(
-              padding: EdgeInsets.fromLTRB(
-                24,
-                24,
-                24,
-                MediaQuery.of(context).viewInsets.bottom + 24,
-              ),
-              decoration: BoxDecoration(
-                color: lovio.surface,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(32)),
-                boxShadow: AppShadows.floating,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: lovio.border,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          gradient: gradient,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.favorite_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Start New Creation',
-                              style: AppTextStyles.headlineSmall(
-                                  color: lovio.textPrimary),
-                            ),
-                            Text(
-                              'Stored locally on your device first',
-                              style: AppTextStyles.bodySmall(
-                                  color: lovio.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Creation Title',
-                    style: AppTextStyles.labelMedium(color: lovio.textPrimary),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: titleController,
-                    autofocus: true,
-                    style: AppTextStyles.bodyMedium(color: lovio.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'Enter title...',
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () => titleController.clear(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Storage & Sync Options Card
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: lovio.primary.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: lovio.border),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.phone_android_rounded,
-                              color: AppColors.success,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Local Storage',
-                                    style: AppTextStyles.titleSmall(
-                                        color: lovio.textPrimary),
-                                  ),
-                                  Text(
-                                    'Always saved instantly offline',
-                                    style: AppTextStyles.labelSmall(
-                                        color: lovio.textSecondary),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppColors.success.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                'Enabled',
-                                style: AppTextStyles.labelSmall(
-                                    color: AppColors.success),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 20),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.cloud_upload_outlined,
-                              color: AppColors.roseAccent,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Sync to Cloud (Firebase)',
-                                    style: AppTextStyles.titleSmall(
-                                        color: lovio.textPrimary),
-                                  ),
-                                  Text(
-                                    'Backup & access across devices',
-                                    style: AppTextStyles.labelSmall(
-                                        color: lovio.textSecondary),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Switch.adaptive(
-                              value: syncToCloud,
-                              activeColor: lovio.accent,
-                              onChanged: (val) {
-                                setSheetState(() => syncToCloud = val);
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Create Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: AnimatedPressable(
-                      onPressed: () async {
-                        final title = titleController.text.trim().isEmpty
-                            ? defaultTitle
-                            : titleController.text.trim();
-
-                        Navigator.of(bottomSheetContext).pop();
-
-                        await ref
-                            .read(creationsProvider.notifier)
-                            .createNewCreation(
-                              title: title,
-                              type: type,
-                              coverGradientKey: gradientKey,
-                              syncImmediately: syncToCloud,
-                            );
-
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: lovio.surface,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16)),
-                              behavior: SnackBarBehavior.floating,
-                              content: Row(
-                                children: [
-                                  Icon(
-                                    syncToCloud
-                                        ? Icons.cloud_done_rounded
-                                        : Icons.save_rounded,
-                                    color: lovio.accent,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      syncToCloud
-                                          ? 'Saved locally & synced to cloud! ☁️'
-                                          : 'Saved securely on your device! 📱',
-                                      style: AppTextStyles.bodyMedium(
-                                          color: lovio.textPrimary),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-
-                          // Navigate to My Library to inspect the saved file
-                          context.go(AppRoutes.library);
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        decoration: BoxDecoration(
-                          gradient: lovio.primaryGradient,
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: lovio.glow,
-                        ),
-                        child: Center(
-                          child: Text(
-                            syncToCloud
-                                ? 'Save & Upload to Cloud'
-                                : 'Save to Device',
-                            style:
-                                AppTextStyles.labelLarge(color: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lovio = context.lovioColors;
@@ -463,21 +144,33 @@ class CreateHubScreen extends ConsumerWidget {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
-          // Modern Glass Hero Banner
+          // Modern Frosted Glass Hero Banner
           Container(
             padding: const EdgeInsets.all(20),
             margin: const EdgeInsets.only(bottom: 20),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  lovio.accent.withOpacity(0.14),
-                  lovio.primary.withOpacity(0.08),
+                  lovio.accent.withOpacity(0.16),
+                  lovio.primary.withOpacity(0.10),
+                  lovio.surface.withOpacity(0.95),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: lovio.accent.withOpacity(0.22)),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.65),
+                width: 1.2,
+              ),
+              boxShadow: [
+                ...AppShadows.softCard,
+                BoxShadow(
+                  color: lovio.accent.withOpacity(0.10),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             child: Row(
               children: [
@@ -487,19 +180,27 @@ class CreateHubScreen extends ConsumerWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                            horizontal: 10, vertical: 4.5),
                         decoration: BoxDecoration(
-                          color: lovio.surface,
+                          color: lovio.surface.withOpacity(0.92),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                              color: lovio.accent.withOpacity(0.25)),
+                              color: lovio.accent.withOpacity(0.28)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: lovio.accent.withOpacity(0.08),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
                         child: Text(
                           'Lovio Studio ✨',
                           style: TextStyle(
                             fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                             color: lovio.accent,
+                            letterSpacing: 0.2,
                           ),
                         ),
                       ),
@@ -510,7 +211,7 @@ class CreateHubScreen extends ConsumerWidget {
                           color: lovio.textPrimary,
                         ).copyWith(fontWeight: FontWeight.w800),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 5),
                       Text(
                         'Create a direct card in seconds or wrap it in an unforgettable surprise reveal.',
                         style: AppTextStyles.bodySmall(
@@ -520,13 +221,17 @@ class CreateHubScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Container(
-                  width: 56,
-                  height: 56,
+                  width: 60,
+                  height: 60,
                   decoration: BoxDecoration(
                     gradient: lovio.primaryGradient,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.35),
+                      width: 1.2,
+                    ),
                     boxShadow: lovio.glow,
                   ),
                   child: const Icon(
@@ -539,11 +244,11 @@ class CreateHubScreen extends ConsumerWidget {
             ),
           ),
 
-          // 1. Create a Page (Opens 2-Option Experience Chooser)
+          // 1. Create a Page (Sample Preview + Create Own)
           _CreationActionCard(
             title: 'Create a Page',
             subtitle:
-                'Choose Direct Card (4 steps) or Card with Surprise Intro (5 steps) — animated, personalized & shareable.',
+                'Choose Direct Card (4 steps) or Card with Surprise Intro (5 steps).',
             gradient: const LinearGradient(
               colors: [Color(0xFF6366F1), Color(0xFF4338CA)],
               begin: Alignment.topLeft,
@@ -551,40 +256,45 @@ class CreateHubScreen extends ConsumerWidget {
             ),
             icon: Icons.auto_stories_rounded,
             badge: '2 Card Modes',
-            onTap: () => _showPageModeChooser(context, ref),
+            onSamplePreview: () => context.push(
+              AppRoutes.createSamples,
+              extra: {'category': 'page'},
+            ),
+            onCreateOwn: () => _showPageModeChooser(context, ref),
           ),
           const SizedBox(height: 16),
 
-          // 2. Create Short Book
+          // 2. Create Short Book (Sample Preview + Create Own -> Interactive Mini Book Creator)
           _CreationActionCard(
             title: 'Create Short Book',
             subtitle:
-                'Multi-page digital storybook with animated pages, music & cover page.',
+                'Interactive multi-page keepsake book with 3D page turns & custom covers.',
             gradient: const LinearGradient(
               colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             icon: Icons.menu_book_rounded,
-            badge: 'Multi-Page',
-            onTap: () => _showCreateDialog(
-              context,
-              ref,
-              defaultTitle: 'Our Love Story',
-              type: CreationType.shortBook,
-              gradient: const LinearGradient(
-                colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
-              ),
-              gradientKey: 'theme_secondary',
+            badge: 'Mini Book',
+            onSamplePreview: () => context.push(
+              AppRoutes.createSamples,
+              extra: {'category': 'shortBook'},
             ),
+            onCreateOwn: () {
+              ref.read(shortBookProvider.notifier).startFromTemplate(
+                    MiniBookTemplates.allTemplates.first,
+                    freshCopy: true,
+                  );
+              context.push(AppRoutes.createShortBook);
+            },
           ),
           const SizedBox(height: 16),
 
-          // 3. Create Card
+          // 3. Create Card (Sample Preview + Create Own)
           _CreationActionCard(
             title: 'Create Card',
             subtitle:
-                'Interactive greeting card with 3D folding effect and animated stickers.',
+                'Personalized greeting card with animated surprise gift reveal & stickers.',
             gradient: const LinearGradient(
               colors: [Color(0xFFEC4899), Color(0xFFBE185D)],
               begin: Alignment.topLeft,
@@ -592,24 +302,27 @@ class CreateHubScreen extends ConsumerWidget {
             ),
             icon: Icons.card_giftcard_rounded,
             badge: 'Instant Share',
-            onTap: () => _showCreateDialog(
-              context,
-              ref,
-              defaultTitle: 'Thinking of You',
-              type: CreationType.card,
-              gradient: const LinearGradient(
-                colors: [Color(0xFFEC4899), Color(0xFFBE185D)],
-              ),
-              gradientKey: 'primary',
+            onSamplePreview: () => context.push(
+              AppRoutes.createSamples,
+              extra: {'category': 'card'},
             ),
+            onCreateOwn: () {
+              final notifier = ref.read(pageEditorProvider.notifier);
+              notifier.startNewPage(
+                title: 'Thinking of You',
+                hasSurpriseIntro: true,
+              );
+              notifier.setOpeningStyle(OpeningRevealStyle.luxuryGiftBox);
+              context.push(AppRoutes.createPageWrite);
+            },
           ),
           const SizedBox(height: 16),
 
-          // 4. Write Love Letter
+          // 4. Write Love Letter (Sample Preview + Create Own)
           _CreationActionCard(
             title: 'Write Love Letter',
             subtitle:
-                'Elegant digital letter on vintage stationery with wax seal animation.',
+                'Heartfelt digital letter with timeless stationery & wax-seal opening.',
             gradient: const LinearGradient(
               colors: [Color(0xFFF43F5E), Color(0xFFE11D48)],
               begin: Alignment.topLeft,
@@ -617,16 +330,19 @@ class CreateHubScreen extends ConsumerWidget {
             ),
             icon: Icons.mark_email_unread_rounded,
             badge: 'Heartfelt',
-            onTap: () => _showCreateDialog(
-              context,
-              ref,
-              defaultTitle: 'To My Beloved',
-              type: CreationType.loveLetter,
-              gradient: const LinearGradient(
-                colors: [Color(0xFFF43F5E), Color(0xFFE11D48)],
-              ),
-              gradientKey: 'letter',
+            onSamplePreview: () => context.push(
+              AppRoutes.createSamples,
+              extra: {'category': 'loveLetter'},
             ),
+            onCreateOwn: () {
+              final notifier = ref.read(pageEditorProvider.notifier);
+              notifier.startNewPage(
+                title: 'To My Beloved',
+                hasSurpriseIntro: true,
+              );
+              notifier.setOpeningStyle(OpeningRevealStyle.classicEnvelope);
+              context.push(AppRoutes.createPageWrite);
+            },
           ),
           const SizedBox(height: 24),
 
@@ -891,7 +607,8 @@ class _CreationActionCard extends StatelessWidget {
   final LinearGradient gradient;
   final IconData icon;
   final String badge;
-  final VoidCallback onTap;
+  final VoidCallback onSamplePreview;
+  final VoidCallback onCreateOwn;
 
   const _CreationActionCard({
     required this.title,
@@ -899,22 +616,41 @@ class _CreationActionCard extends StatelessWidget {
     required this.gradient,
     required this.icon,
     required this.badge,
-    required this.onTap,
+    required this.onSamplePreview,
+    required this.onCreateOwn,
   });
 
   @override
   Widget build(BuildContext context) {
     final lovio = context.lovioColors;
+    final primaryAccent = gradient.colors.first;
 
-    return AnimatedPressable(
-      onPressed: onTap,
+    return GestureDetector(
+      onTap: onCreateOwn,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 132),
+        constraints: const BoxConstraints(minHeight: 152),
         decoration: BoxDecoration(
-          color: lovio.surface,
+          gradient: LinearGradient(
+            colors: [
+              lovio.surface,
+              Color.lerp(lovio.surface, primaryAccent, 0.04) ?? lovio.surface,
+            ],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ),
           borderRadius: BorderRadius.circular(26),
-          boxShadow: AppShadows.softCard,
-          border: Border.all(color: lovio.border.withOpacity(0.8), width: 1.5),
+          boxShadow: [
+            ...AppShadows.softCard,
+            BoxShadow(
+              color: primaryAccent.withOpacity(0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+          border: Border.all(
+            color: primaryAccent.withOpacity(0.18),
+            width: 1.2,
+          ),
         ),
         child: IntrinsicHeight(
           child: Row(
@@ -922,26 +658,41 @@ class _CreationActionCard extends StatelessWidget {
             children: [
               // Left Graphic with animated interactive icon & dynamic gradient
               Container(
-                width: 102,
+                width: 96,
                 decoration: BoxDecoration(
                   gradient: gradient,
                   borderRadius: const BorderRadius.horizontal(
                     left: Radius.circular(24),
                   ),
                 ),
-                child: Center(
-                  child: _DynamicInteractiveIcon(
-                    icon: icon,
-                    color: Colors.white,
-                    size: 34,
-                  ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: -14,
+                      left: -14,
+                      child: Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withOpacity(0.14),
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: _DynamicInteractiveIcon(
+                        icon: icon,
+                        color: Colors.white,
+                        size: 32,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              // Right Description
+              // Right Description + Two Professional Action Buttons
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -953,7 +704,7 @@ class _CreationActionCard extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: lovio.accent.withOpacity(0.12),
+                                color: primaryAccent.withOpacity(0.12),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
@@ -963,22 +714,9 @@ class _CreationActionCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: lovio.accent,
+                                  color: primaryAccent,
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: lovio.background,
-                            ),
-                            child: Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              size: 12,
-                              color: lovio.accent,
                             ),
                           ),
                         ],
@@ -991,13 +729,99 @@ class _CreationActionCard extends StatelessWidget {
                         style:
                             AppTextStyles.titleLarge(color: lovio.textPrimary),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
                         subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall(
                             color: lovio.textSecondary),
+                      ),
+                      const SizedBox(height: 11),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AnimatedPressable(
+                              onPressed: onSamplePreview,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: primaryAccent.withOpacity(0.08),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: primaryAccent.withOpacity(0.28),
+                                  ),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.auto_awesome_outlined,
+                                        size: 13.5,
+                                        color: primaryAccent,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Sample Preview',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: primaryAccent,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: AnimatedPressable(
+                              onPressed: onCreateOwn,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 8),
+                                decoration: BoxDecoration(
+                                  gradient: gradient,
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: primaryAccent.withOpacity(0.25),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.edit_rounded,
+                                        size: 13.5,
+                                        color: Colors.white,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Create Own',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -1170,17 +994,35 @@ class _CreationModeOptionCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isRecommended
-              ? primaryAccent.withOpacity(0.06)
-              : lovio.background,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isRecommended
+                ? [
+                    primaryAccent.withOpacity(0.11),
+                    gradient.colors.last.withOpacity(0.06),
+                    lovio.background,
+                  ]
+                : [
+                    primaryAccent.withOpacity(0.06),
+                    lovio.background,
+                  ],
+          ),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: isRecommended
                 ? primaryAccent.withOpacity(0.45)
-                : lovio.border,
-            width: isRecommended ? 1.6 : 1.1,
+                : lovio.border.withOpacity(0.95),
+            width: isRecommended ? 1.5 : 1.1,
           ),
-          boxShadow: AppShadows.softCard,
+          boxShadow: [
+            ...AppShadows.softCard,
+            BoxShadow(
+              color: primaryAccent.withOpacity(isRecommended ? 0.14 : 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1188,14 +1030,18 @@ class _CreationModeOptionCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     gradient: gradient,
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.35),
+                      width: 1,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: primaryAccent.withOpacity(0.28),
+                        color: primaryAccent.withOpacity(0.32),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
@@ -1208,23 +1054,47 @@ class _CreationModeOptionCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2.5),
-                        decoration: BoxDecoration(
-                          color: primaryAccent.withOpacity(0.14),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          badge,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: primaryAccent,
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8.5, vertical: 2.5),
+                            decoration: BoxDecoration(
+                              color: primaryAccent.withOpacity(0.13),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              badge,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: primaryAccent,
+                              ),
+                            ),
                           ),
-                        ),
+                          if (isRecommended)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7.5, vertical: 2.5),
+                              decoration: BoxDecoration(
+                                gradient: gradient,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Text(
+                                'Popular ✨',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 5),
                       Text(
                         title,
                         style:
@@ -1234,17 +1104,31 @@ class _CreationModeOptionCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(width: 6),
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
-                    color: lovio.surface,
+                    gradient: isRecommended ? gradient : null,
+                    color: isRecommended ? null : lovio.surface,
                     shape: BoxShape.circle,
-                    border: Border.all(color: lovio.border),
+                    border: isRecommended
+                        ? null
+                        : Border.all(color: lovio.border),
+                    boxShadow: isRecommended
+                        ? [
+                            BoxShadow(
+                              color: primaryAccent.withOpacity(0.28),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Icon(
                     Icons.arrow_forward_rounded,
                     size: 16,
-                    color: primaryAccent,
+                    color: isRecommended ? Colors.white : primaryAccent,
                   ),
                 ),
               ],
@@ -1256,37 +1140,62 @@ class _CreationModeOptionCard extends StatelessWidget {
                   .copyWith(height: 1.45),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 4,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (int i = 0; i < stepsPreview.length; i++) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3.5),
-                    decoration: BoxDecoration(
-                      color: lovio.surface,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: lovio.border),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: lovio.surface.withOpacity(0.88),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: lovio.border.withOpacity(0.8)),
+              ),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (int i = 0; i < stepsPreview.length; i++) ...[
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 15,
+                          height: 15,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: gradient,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            '${i + 1}',
+                            style: const TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          stepsPreview[i],
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: lovio.textPrimary,
+                          ),
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      '${i + 1}. ${stepsPreview[i]}',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: lovio.textPrimary,
+                    if (i < stepsPreview.length - 1)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 13,
+                          color: primaryAccent.withOpacity(0.65),
+                        ),
                       ),
-                    ),
-                  ),
-                  if (i < stepsPreview.length - 1)
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 14,
-                      color: lovio.textMuted,
-                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ],
         ),

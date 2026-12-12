@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_shadows.dart';
 import '../../../../core/extensions/context_extensions.dart';
@@ -96,137 +97,184 @@ class CreationStepIndicator extends StatelessWidget {
     final activeMeta = steps[activeIdx];
 
     final Color containerBg = darkSurface
-        ? Colors.black.withOpacity(0.58)
-        : lovio.surface.withOpacity(0.96);
+        ? Colors.black.withOpacity(0.52)
+        : lovio.surface.withOpacity(0.92);
     final Color borderColor = darkSurface
-        ? Colors.white.withOpacity(0.22)
-        : lovio.border.withOpacity(0.9);
+        ? Colors.white.withOpacity(0.24)
+        : Colors.white.withOpacity(0.85);
     final Color primaryText = darkSurface ? Colors.white : lovio.textPrimary;
     final Color mutedText =
         darkSurface ? Colors.white.withOpacity(0.68) : lovio.textSecondary;
     final Color trackInactive =
-        darkSurface ? Colors.white.withOpacity(0.18) : lovio.border;
+        darkSurface ? Colors.white.withOpacity(0.18) : lovio.border.withOpacity(0.85);
 
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 10 : 12,
-        vertical: compact ? 6 : 8,
-      ),
-      decoration: BoxDecoration(
-        color: containerBg,
-        borderRadius: BorderRadius.circular(compact ? 16 : 18),
-        border: Border.all(color: borderColor),
-        boxShadow: darkSurface ? null : AppShadows.softCard,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
+    final radius = BorderRadius.circular(compact ? 18 : 20);
+
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 11 : 13,
+            vertical: compact ? 7 : 9,
+          ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: darkSurface
+                  ? [
+                      Colors.black.withOpacity(0.56),
+                      const Color(0xFF141828).withOpacity(0.62),
+                    ]
+                  : [
+                      containerBg,
+                      Color.lerp(lovio.surface, lovio.accent, 0.04) ??
+                          containerBg,
+                    ],
+            ),
+            borderRadius: radius,
+            border: Border.all(color: borderColor, width: 1.1),
+            boxShadow: darkSurface
+                ? null
+                : [
+                    ...AppShadows.softCard,
+                    BoxShadow(
+                      color: lovio.accent.withOpacity(0.06),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 7 : 8,
-                  vertical: 2.5,
-                ),
-                decoration: BoxDecoration(
-                  gradient: lovio.primaryGradient,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'Step ${activeIdx + 1} of $total',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: compact ? 9.5 : 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.15,
+              Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 8 : 9,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: lovio.primaryGradient,
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: lovio.accent.withOpacity(0.26),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      'Step ${activeIdx + 1} of $total',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: compact ? 9.5 : 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.15,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      activeMeta.fullTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compact ? 11.5 : 12.2,
+                        fontWeight: FontWeight.w700,
+                        color: primaryText,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 7.5, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: darkSurface
+                          ? Colors.white.withOpacity(0.14)
+                          : lovio.accent.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: darkSurface
+                            ? Colors.white.withOpacity(0.16)
+                            : lovio.accent.withOpacity(0.18),
+                      ),
+                    ),
+                    child: Text(
+                      remaining == 0 ? 'Final step' : '$remaining left',
+                      style: TextStyle(
+                        fontSize: compact ? 9.5 : 10,
+                        fontWeight: FontWeight.w700,
+                        color: darkSurface
+                            ? Colors.white.withOpacity(0.92)
+                            : lovio.accent,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  activeMeta.fullTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: compact ? 11.5 : 12,
-                    fontWeight: FontWeight.w700,
-                    color: primaryText,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: darkSurface
-                      ? Colors.white.withOpacity(0.12)
-                      : lovio.accent.withOpacity(0.09),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  remaining == 0 ? 'Final step' : '$remaining left',
-                  style: TextStyle(
-                    fontSize: compact ? 9.5 : 10,
-                    fontWeight: FontWeight.w600,
-                    color: darkSurface ? Colors.white.withOpacity(0.9) : lovio.accent,
-                  ),
-                ),
+              SizedBox(height: compact ? 5.5 : 7.5),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: math.max(360.0, constraints.maxWidth),
+                      child: Row(
+                        children: [
+                          for (int i = 0; i < total; i++) ...[
+                            _StepNode(
+                              index: i + 1,
+                              label: steps[i].shortLabel,
+                              isCompleted: i < activeIdx,
+                              isCurrent: i == activeIdx,
+                              compact: compact,
+                              darkSurface: darkSurface,
+                              accent: lovio.accent,
+                              primaryGradient: lovio.primaryGradient,
+                              primaryText: primaryText,
+                              mutedText: mutedText,
+                              inactiveTrack: trackInactive,
+                            ),
+                            if (i < total - 1)
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                      bottom: compact ? 12 : 14),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    height: 2.8,
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 2),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(2),
+                                      gradient: i < activeIdx
+                                          ? lovio.primaryGradient
+                                          : null,
+                                      color: i < activeIdx
+                                          ? null
+                                          : trackInactive,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ),
-          SizedBox(height: compact ? 5 : 7),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              return FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SizedBox(
-                  width: math.max(308.0, constraints.maxWidth),
-                  child: Row(
-                    children: [
-                      for (int i = 0; i < total; i++) ...[
-                        _StepNode(
-                          index: i + 1,
-                          label: steps[i].shortLabel,
-                          isCompleted: i < activeIdx,
-                          isCurrent: i == activeIdx,
-                          compact: compact,
-                          darkSurface: darkSurface,
-                          accent: lovio.accent,
-                          primaryGradient: lovio.primaryGradient,
-                          primaryText: primaryText,
-                          mutedText: mutedText,
-                          inactiveTrack: trackInactive,
-                        ),
-                        if (i < total - 1)
-                          Expanded(
-                            child: Padding(
-                              padding:
-                                  EdgeInsets.only(bottom: compact ? 12 : 14),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 220),
-                                height: 2.5,
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 2),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(2),
-                                  gradient: i < activeIdx
-                                      ? lovio.primaryGradient
-                                      : null,
-                                  color:
-                                      i < activeIdx ? null : trackInactive,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
+        ),
       ),
     );
   }

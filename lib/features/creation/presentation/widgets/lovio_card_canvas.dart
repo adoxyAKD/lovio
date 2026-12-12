@@ -228,6 +228,10 @@ class CardCanvasSpec {
           height: elem.height,
           borderColor: Color(elem.borderColor),
           borderWidth: elem.borderWidth,
+          imageScale: elem.imageScale,
+          imageOffsetX: elem.imageOffsetX,
+          imageOffsetY: elem.imageOffsetY,
+          imageFit: elem.imageFit,
         );
 
       case PageElementType.sticker:

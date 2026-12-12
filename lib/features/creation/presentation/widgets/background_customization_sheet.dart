@@ -12,6 +12,7 @@ import '../../../../core/widgets/animated_pressable.dart';
 import '../../constants/page_editor_assets.dart';
 import '../../domain/entities/page_document.dart';
 import '../view_models/page_editor_view_model.dart';
+import 'lovio_modern_sheet.dart';
 import 'page_animated_background.dart';
 
 enum _BgStudioSection { photo, effects, colors }
@@ -108,109 +109,64 @@ class _BackgroundCustomizationSheetState
     final lovio = context.lovioColors;
     final bg = ref.watch(pageEditorProvider).document.background;
     final notifier = ref.read(pageEditorProvider.notifier);
-    final maxH = MediaQuery.of(context).size.height * 0.56;
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: maxH),
-      decoration: BoxDecoration(
-        color: lovio.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: AppShadows.floating,
-        border: Border(top: BorderSide(color: lovio.border)),
-      ),
+    return LovioGlassSheetContainer(
+      maxHeightFraction: 0.58,
       child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: lovio.border,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-
             // Header Row: Title, Reset & Done
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 14, 8),
-              child: Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: lovio.accent.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: Icon(
-                      Icons.wallpaper_rounded,
-                      size: 18,
-                      color: lovio.accent,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Card Background',
-                          style: AppTextStyles.titleMedium(
-                                  color: lovio.textPrimary)
-                              .copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        Text(
-                          'Live preview updates above • Foreground stays sharp',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.labelSmall(
-                                  color: lovio.textSecondary)
-                              .copyWith(fontSize: 10.5),
-                        ),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      HapticFeedback.selectionClick();
-                      notifier.resetBackground();
-                    },
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      'Reset',
-                      style: AppTextStyles.labelMedium(color: Colors.red)
-                          .copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  AnimatedPressable(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 7),
-                      decoration: BoxDecoration(
-                        gradient: lovio.primaryGradient,
-                        borderRadius: BorderRadius.circular(14),
+              padding: const EdgeInsets.fromLTRB(18, 12, 14, 10),
+              child: LovioGlassSheetHeader(
+                icon: Icons.wallpaper_rounded,
+                title: 'Card Background',
+                subtitle: 'Live preview updates above',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        notifier.resetBackground();
+                      },
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Text(
-                        'Done',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                      child: Text(
+                        'Reset',
+                        style: AppTextStyles.labelMedium(color: Colors.red)
+                            .copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    AnimatedPressable(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 7.5),
+                        decoration: BoxDecoration(
+                          gradient: lovio.primaryGradient,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: lovio.glow,
+                        ),
+                        child: const Text(
+                          'Done',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
 
@@ -220,7 +176,7 @@ class _BackgroundCustomizationSheetState
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: lovio.background,
+                  color: lovio.background.withOpacity(0.9),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: lovio.border),
                 ),

@@ -29,12 +29,14 @@ class MainActivity: FlutterActivity() {
             when (call.method) {
                 "getInitialDeepLink" -> {
                     val link = initialDeepLink ?: pendingDeepLink
-                    // Mark delivered & clear so resume doesn't re-dispatch the same link
+                    // Mark delivered & clear activity intent data so recreated/resumed
+                    // activities never replay an old shared link.
                     if (!link.isNullOrEmpty()) {
                         lastDeliveredDeepLink = link
                     }
                     initialDeepLink = null
                     pendingDeepLink = null
+                    intent?.data = null
                     result.success(link)
                 }
                 "getPendingDeepLink" -> {
@@ -43,6 +45,7 @@ class MainActivity: FlutterActivity() {
                         lastDeliveredDeepLink = link
                     }
                     pendingDeepLink = null
+                    intent?.data = null
                     result.success(link)
                 }
                 else -> result.notImplemented()

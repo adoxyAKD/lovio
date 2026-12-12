@@ -12,6 +12,10 @@ class PhotoShapeWidget extends StatelessWidget {
   final double borderWidth;
   final Color borderColor;
   final String? caption;
+  final double imageScale;
+  final double imageOffsetX;
+  final double imageOffsetY;
+  final String imageFit;
 
   const PhotoShapeWidget({
     super.key,
@@ -22,6 +26,10 @@ class PhotoShapeWidget extends StatelessWidget {
     this.borderWidth = 3,
     this.borderColor = Colors.white,
     this.caption,
+    this.imageScale = 1.0,
+    this.imageOffsetX = 0.0,
+    this.imageOffsetY = 0.0,
+    this.imageFit = 'cover',
   });
 
   @override
@@ -455,10 +463,34 @@ class PhotoShapeWidget extends StatelessWidget {
     }
   }
 
+  Widget _applyCropTransform(Widget img) {
+    final safeScale = imageScale.clamp(1.0, 3.0);
+    if (safeScale <= 1.01 &&
+        imageOffsetX.abs() < 0.01 &&
+        imageOffsetY.abs() < 0.01) {
+      return img;
+    }
+    return ClipRect(
+      child: Transform.translate(
+        offset: Offset(imageOffsetX * 36, imageOffsetY * 36),
+        child: Transform.scale(
+          scale: safeScale,
+          child: img,
+        ),
+      ),
+    );
+  }
+
   Widget _buildRawImage() {
     if (imagePath == null || imagePath!.isEmpty) {
       return _buildFallback();
     }
+
+    final fit = imageFit == 'contain' ? BoxFit.contain : BoxFit.cover;
+    final align = Alignment(
+      (-imageOffsetX).clamp(-1.0, 1.0),
+      (-imageOffsetY).clamp(-1.0, 1.0),
+    );
 
     // 1. Base64 Data URI Support
     if (imagePath!.startsWith('data:image')) {
@@ -467,10 +499,13 @@ class PhotoShapeWidget extends StatelessWidget {
         final base64Data =
             commaIdx != -1 ? imagePath!.substring(commaIdx + 1) : imagePath!;
         final bytes = base64Decode(base64Data);
-        return Image.memory(
-          bytes,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _buildFallback(),
+        return _applyCropTransform(
+          Image.memory(
+            bytes,
+            fit: fit,
+            alignment: align,
+            errorBuilder: (_, __, ___) => _buildFallback(),
+          ),
         );
       } catch (_) {
         return _buildFallback();
@@ -479,10 +514,13 @@ class PhotoShapeWidget extends StatelessWidget {
 
     // 2. Network Image Support
     if (imagePath!.startsWith('http://') || imagePath!.startsWith('https://')) {
-      return Image.network(
-        imagePath!,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _buildFallback(),
+      return _applyCropTransform(
+        Image.network(
+          imagePath!,
+          fit: fit,
+          alignment: align,
+          errorBuilder: (_, __, ___) => _buildFallback(),
+        ),
       );
     }
 
@@ -490,10 +528,13 @@ class PhotoShapeWidget extends StatelessWidget {
     try {
       final file = File(imagePath!);
       if (file.existsSync()) {
-        return Image.file(
-          file,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _buildFallback(),
+        return _applyCropTransform(
+          Image.file(
+            file,
+            fit: fit,
+            alignment: align,
+            errorBuilder: (_, __, ___) => _buildFallback(),
+          ),
         );
       }
     } catch (_) {}

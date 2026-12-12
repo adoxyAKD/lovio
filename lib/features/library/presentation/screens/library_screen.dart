@@ -15,9 +15,11 @@ import '../../../../core/widgets/animated_pressable.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../creation/domain/entities/creation_document.dart';
 import '../../../creation/domain/entities/creation_item.dart';
+import '../../../creation/domain/entities/mini_book_document.dart';
 import '../../../creation/domain/entities/page_document.dart';
 import '../../../creation/presentation/view_models/creations_view_model.dart';
 import '../../../creation/presentation/view_models/page_editor_view_model.dart';
+import '../../../creation/presentation/view_models/short_book_view_model.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
@@ -296,6 +298,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             ),
           ),
         );
+        return;
+      } catch (_) {}
+    }
+    if (doc.type == CreationType.shortBook &&
+        doc.content['kind'] == 'miniBook') {
+      try {
+        final bookDoc = MiniBookDocument.fromJson(doc.content);
+        ref.read(shortBookProvider.notifier).loadExistingBook(bookDoc);
+        context.push(AppRoutes.createShortBook);
         return;
       } catch (_) {}
     }

@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -324,18 +325,31 @@ class _CompletePreviewScreenState extends ConsumerState<CompletePreviewScreen>
                   ),
           ),
 
-          // 4. Single Bottom Primary Action Once Revealed: Slide to Share
+          // 4. Subtle Bottom Vignette & Single Primary Action Once Revealed: Slide to Share
           if (_isRevealed && !_isFullScreen)
             Positioned(
-              left: 16,
-              right: 16,
-              bottom: bottomPad + 14,
-              child: SlideToShareBar(
-                height: 54,
-                label: 'Slide to Share',
-                releaseLabel: 'Release to Share',
-                thumbIcon: Icons.ios_share_rounded,
-                onSlideComplete: _openShareSheet,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: EdgeInsets.fromLTRB(16, 20, 16, bottomPad + 14),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withOpacity(0.0),
+                      Colors.black.withOpacity(0.32),
+                    ],
+                  ),
+                ),
+                child: SlideToShareBar(
+                  height: 54,
+                  label: 'Slide to Share',
+                  releaseLabel: 'Release to Share',
+                  thumbIcon: Icons.ios_share_rounded,
+                  onSlideComplete: _openShareSheet,
+                ),
               ),
             ),
         ],
@@ -348,32 +362,38 @@ class _CompletePreviewScreenState extends ConsumerState<CompletePreviewScreen>
     required String label,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.black.withOpacity(0.62),
+    return ClipRRect(
       borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Material(
+          color: Colors.black.withOpacity(0.52),
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.32)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: Colors.white, size: 16),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withOpacity(0.30)),
               ),
-            ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, color: Colors.white, size: 16),
+                  const SizedBox(width: 5),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -387,20 +407,25 @@ class _CompletePreviewScreenState extends ConsumerState<CompletePreviewScreen>
   }) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: Colors.black.withOpacity(0.62),
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withOpacity(0.32)),
+      child: ClipOval(
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Material(
+            color: Colors.black.withOpacity(0.52),
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: onTap,
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withOpacity(0.30)),
+                ),
+                child: Icon(icon, color: Colors.white, size: 18),
+              ),
             ),
-            child: Icon(icon, color: Colors.white, size: 18),
           ),
         ),
       ),

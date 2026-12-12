@@ -2,12 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../../app/theme/app_shadows.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/animated_pressable.dart';
 import '../../domain/entities/page_document.dart';
 import '../view_models/page_editor_view_model.dart';
+import 'lovio_modern_sheet.dart';
 
 enum _BrandGlyphKind { whatsapp, instagram, telegram }
 
@@ -296,7 +295,6 @@ $appDeepLink''';
     final shareUrl = _shareUrlFor(doc);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final safeBottom = MediaQuery.of(context).padding.bottom;
-    final screenH = MediaQuery.of(context).size.height;
     final currentText = _messageController.text;
     final showReset = currentText.trim() != PageShareSheet.defaultShareMessage;
 
@@ -307,33 +305,16 @@ $appDeepLink''';
         alignment: Alignment.bottomCenter,
         child: FadeTransition(
           opacity: _fadeIn,
-          child: Container(
-            constraints: BoxConstraints(maxHeight: screenH * 0.88),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  lovio.surface,
-                  Color.lerp(lovio.surface, lovio.background, 0.45) ??
-                      lovio.surface,
-                ],
-              ),
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(32)),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.55),
-                width: 1.2,
-              ),
-              boxShadow: AppShadows.floating,
-            ),
+          child: LovioGlassSheetContainer(
+            maxHeightFraction: 0.88,
+            showDragHandle: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const SizedBox(height: 10),
                 Container(
-                  width: 40,
-                  height: 4,
+                  width: 42,
+                  height: 4.5,
                   decoration: BoxDecoration(
                     color: lovio.border.withOpacity(0.9),
                     borderRadius: BorderRadius.circular(10),
@@ -347,42 +328,18 @@ $appDeepLink''';
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // 1. Clean Header
-                        Row(
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                gradient: lovio.primaryGradient,
-                                shape: BoxShape.circle,
-                                boxShadow: lovio.glow,
-                              ),
-                              child: const Icon(
-                                Icons.ios_share_rounded,
-                                color: Colors.white,
-                                size: 18,
-                              ),
-                            ),
-                            const SizedBox(width: 11),
-                            Expanded(
-                              child: Text(
-                                'Share Card',
-                                style: GoogleFonts.playfairDisplay(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w700,
-                                  color: lovio.textPrimary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            _LinkSyncPill(
-                              isSyncing: _isSyncingLink,
-                              isSynced: _linkSynced,
-                              accent: lovio.accent,
-                            ),
-                          ],
+                        // 1. Clean Frosted Header
+                        LovioGlassSheetHeader(
+                          icon: Icons.ios_share_rounded,
+                          title: 'Share Card',
+                          subtitle: doc.hasSurpriseIntro
+                              ? 'Opens with Interactive Surprise Intro'
+                              : 'Direct Card • Opens immediately',
+                          trailing: _LinkSyncPill(
+                            isSyncing: _isSyncingLink,
+                            isSynced: _linkSynced,
+                            accent: lovio.accent,
+                          ),
                         ),
 
                         const SizedBox(height: 14),

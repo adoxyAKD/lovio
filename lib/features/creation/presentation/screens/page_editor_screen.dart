@@ -19,6 +19,7 @@ import '../widgets/animated_card_element.dart';
 import '../widgets/background_customization_sheet.dart';
 import '../widgets/creation_step_indicator.dart';
 import '../widgets/lovio_card_canvas.dart';
+import '../widgets/lovio_modern_sheet.dart';
 import '../widgets/opening_experience_sheet.dart';
 import '../widgets/page_animated_background.dart';
 import '../widgets/page_save_success_dialog.dart';
@@ -472,60 +473,54 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.42),
       builder: (ctx) {
-        return Container(
+        return LovioGlassSheetContainer(
           padding: EdgeInsets.fromLTRB(
-              20, 16, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-          decoration: BoxDecoration(
-            color: lovio.surface,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(26)),
-            boxShadow: AppShadows.floating,
-          ),
+              20, 4, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: lovio.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+              const SizedBox(height: 12),
+              LovioGlassSheetHeader(
+                icon: Icons.edit_note_rounded,
+                title: 'Edit Message Words',
+                subtitle: 'Update copy live on your card canvas',
+                trailing: IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                  onPressed: () => Navigator.of(ctx).pop(),
                 ),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Edit Message Words',
-                      style: AppTextStyles.titleMedium(
-                          color: lovio.textPrimary)),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.of(ctx).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
               TextField(
                 controller: controller,
                 maxLines: 5,
                 autofocus: true,
                 style: GoogleFonts.playfairDisplay(
-                    fontSize: 16, color: lovio.textPrimary),
+                    fontSize: 16, height: 1.5, color: lovio.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Type your message or poetry here...',
+                  filled: true,
+                  fillColor: lovio.background.withOpacity(0.9),
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16)),
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(color: lovio.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(color: lovio.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(color: lovio.accent, width: 1.5),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: AnimatedPressable(
                   onPressed: () {
                     final newText = controller.text.trim();
                     notifier.updateElement(
@@ -534,15 +529,24 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
                     );
                     Navigator.of(ctx).pop();
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: lovio.accent,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
+                  child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      gradient: lovio.primaryGradient,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: lovio.glow,
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'Update Text ✨',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                    ),
                   ),
-                  child: const Text('Update Text ✨',
-                      style: TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -599,6 +603,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.38),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
@@ -608,70 +613,64 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
               orElse: () => elem,
             );
 
-            return Container(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-              decoration: BoxDecoration(
-                color: lovio.surface,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: AppShadows.floating,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: lovio.border,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+            return LovioGlassSheetContainer(
+              padding: EdgeInsets.fromLTRB(
+                  20, 4, 20, MediaQuery.of(ctx).padding.bottom + 24),
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                  const SizedBox(height: 12),
+                  LovioGlassSheetHeader(
+                    icon: Icons.auto_fix_high_rounded,
+                    title: 'Photo Shapes & Frames (17)',
+                    subtitle: 'Frame your memory in custom silhouettes',
+                    trailing: IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      onPressed: () => Navigator.of(ctx).pop(),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.auto_fix_high_rounded,
-                              color: lovio.accent, size: 22),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Photo Shapes & Frames (17)',
-                            style: AppTextStyles.titleMedium(
-                                color: lovio.textPrimary),
-                          ),
-                        ],
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => Navigator.of(ctx).pop(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  ElevatedButton.icon(
+                  const SizedBox(height: 12),
+                  AnimatedPressable(
                     onPressed: () {
                       Navigator.of(ctx).pop();
                       _pickImage(targetElement: activeElem);
                     },
-                    icon: const Icon(Icons.photo_library_rounded, size: 16),
-                    label: const Text('Change Photo from Gallery'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: lovio.accent,
-                      foregroundColor: Colors.white,
+                    child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        gradient: lovio.primaryGradient,
+                        borderRadius: BorderRadius.circular(15),
+                        boxShadow: lovio.glow,
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.photo_library_rounded,
+                              size: 16, color: Colors.white),
+                          SizedBox(width: 7),
+                          Flexible(
+                            child: Text(
+                              'Change Photo from Gallery',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
                   SizedBox(
-                    height: 84,
+                    height: 92,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       physics: const BouncingScrollPhysics(),
@@ -766,6 +765,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
                     ],
                   ),
                 ],
+                ),
               ),
             );
           },
@@ -776,12 +776,12 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
 
   void _showStickerStyleSheet(PageElementModel elem) {
     final notifier = ref.read(pageEditorProvider.notifier);
-    final lovio = context.lovioColors;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.38),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
@@ -791,95 +791,46 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
               orElse: () => elem,
             );
 
-            return Container(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-              decoration: BoxDecoration(
-                color: lovio.surface,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: AppShadows.floating,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: lovio.border,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+            return LovioGlassSheetContainer(
+              padding: EdgeInsets.fromLTRB(
+                  20, 4, 20, MediaQuery.of(ctx).padding.bottom + 24),
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                  const SizedBox(height: 12),
+                  LovioGlassSheetHeader(
+                    icon: Icons.auto_awesome_rounded,
+                    title: 'Sticker Animations & Effects',
+                    subtitle: 'Add ambient motion to your sticker',
+                    trailing: IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      onPressed: () => Navigator.of(ctx).pop(),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.auto_awesome_rounded,
-                              color: lovio.accent, size: 22),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Sticker Animations & Effects',
-                            style: AppTextStyles.titleMedium(
-                                color: lovio.textPrimary),
-                          ),
-                        ],
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => Navigator.of(ctx).pop(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: StickerAnimationEffect.values.map((effect) {
                       final isSelected = activeElem.stickerAnimation == effect;
-                      return GestureDetector(
+                      return LovioStudioPill(
+                        label: effect.label,
+                        selected: isSelected,
                         onTap: () {
-                          HapticFeedback.selectionClick();
                           notifier.updateElement(
                             activeElem.id,
                             (e) => e.copyWith(stickerAnimation: effect),
                           );
                           setSheetState(() {});
                         },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? lovio.accent.withOpacity(0.12)
-                                : lovio.surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isSelected ? lovio.accent : lovio.border,
-                              width: isSelected ? 2 : 1,
-                            ),
-                          ),
-                          child: Text(
-                            effect.label,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? lovio.accent
-                                  : lovio.textPrimary,
-                            ),
-                          ),
-                        ),
                       );
                     }).toList(),
                   ),
                 ],
+                ),
               ),
             );
           },
@@ -1212,7 +1163,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
                           final totalBodyH =
                               math.max(260.0, bodyConstraints.maxHeight);
                           final bodyW = bodyConstraints.maxWidth;
-                          final double barOnlyH = 60.0 + bottomInset;
+                          final double barOnlyH = 64.0 + bottomInset;
                           final double minOpenSheetH =
                               math.min(totalBodyH * 0.56, barOnlyH + 92.0);
                           final double maxOpenSheetH = math.max(
@@ -2230,10 +2181,29 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
     return Container(
       key: const ValueKey('editor-bottom-dock'),
       decoration: BoxDecoration(
-        color: lovio.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        boxShadow: AppShadows.floating,
-        border: Border(top: BorderSide(color: lovio.border)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            lovio.surface,
+            Color.lerp(lovio.surface, lovio.background, 0.35) ?? lovio.surface,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        boxShadow: [
+          ...AppShadows.floating,
+          BoxShadow(
+            color: lovio.accent.withOpacity(0.08),
+            blurRadius: 22,
+            offset: const Offset(0, -5),
+          ),
+        ],
+        border: Border(
+          top: BorderSide(
+            color: Colors.white.withOpacity(0.72),
+            width: 1.2,
+          ),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2621,7 +2591,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
   Widget _buildElementSubToolbar(LovioColors lovio,
       PageElementModel selected, PageEditorNotifier notifier) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Row(
         children: [
           _elementToolButton(
@@ -2667,7 +2637,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
               },
               borderRadius: BorderRadius.circular(14),
               child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+                padding: EdgeInsets.symmetric(horizontal: 2, vertical: 4),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -2709,7 +2679,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
         borderRadius: BorderRadius.circular(14),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
           decoration: BoxDecoration(
             color:
                 isActive ? lovio.accent.withOpacity(0.11) : Colors.transparent,
@@ -2761,6 +2731,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
       PageEditorNotifier notifier) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2916,6 +2887,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
     final degrees = ((selected.rotation * 180 / math.pi).round()) % 360;
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -3486,10 +3458,14 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
             children: [
               Icon(Icons.auto_awesome_rounded, size: 14, color: lovio.accent),
               const SizedBox(width: 5),
-              Text(
-                'Card Entrance & Motion Effects',
-                style: AppTextStyles.labelSmall(color: lovio.textPrimary)
-                    .copyWith(fontWeight: FontWeight.w700),
+              Expanded(
+                child: Text(
+                  'Card Entrance & Motion Effects',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.labelSmall(color: lovio.textPrimary)
+                      .copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
@@ -3596,9 +3572,17 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
       decoration: BoxDecoration(
-        color: lovio.background.withOpacity(0.58),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            lovio.background.withOpacity(0.75),
+            Color.lerp(lovio.background, lovio.accent, 0.03) ??
+                lovio.background.withOpacity(0.62),
+          ],
+        ),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: lovio.border.withOpacity(0.85)),
       ),
@@ -3647,6 +3631,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -4135,6 +4120,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -4624,6 +4610,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -4831,6 +4818,135 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
             const SizedBox(height: 10),
             _buildSheetSectionCard(
               lovio: lovio,
+              icon: Icons.crop_rounded,
+              title: 'Crop, Zoom & Framing',
+              trailing: TextButton(
+                onPressed: () {
+                  notifier.updateElement(
+                    selected.id,
+                    (e) => e.copyWith(
+                      imageScale: 1.0,
+                      imageOffsetX: 0.0,
+                      imageOffsetY: 0.0,
+                      imageFit: 'cover',
+                    ),
+                  );
+                },
+                style: TextButton.styleFrom(
+                  foregroundColor: lovio.accent,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Reset', style: TextStyle(fontSize: 11)),
+              ),
+              child: Column(
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Fill Frame',
+                            style: TextStyle(fontSize: 11)),
+                        selected: selected.imageFit != 'contain',
+                        selectedColor: lovio.accent.withOpacity(0.18),
+                        onSelected: (_) => notifier.updateElement(
+                          selected.id,
+                          (e) => e.copyWith(imageFit: 'cover'),
+                        ),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Fit Full',
+                            style: TextStyle(fontSize: 11)),
+                        selected: selected.imageFit == 'contain',
+                        selectedColor: lovio.accent.withOpacity(0.18),
+                        onSelected: (_) => notifier.updateElement(
+                          selected.id,
+                          (e) => e.copyWith(imageFit: 'contain'),
+                        ),
+                      ),
+                      Text(
+                        '${selected.imageScale.toStringAsFixed(1)}x',
+                        style: AppTextStyles.labelSmall(color: lovio.accent)
+                            .copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Text('Zoom',
+                          style: AppTextStyles.labelSmall(
+                              color: lovio.textSecondary)),
+                      Expanded(
+                        child: Slider(
+                          value: selected.imageScale.clamp(1.0, 2.5),
+                          min: 1.0,
+                          max: 2.5,
+                          activeColor: lovio.accent,
+                          onChangeStart: (_) =>
+                              notifier.pushHistoryCheckpoint(),
+                          onChanged: (v) => notifier.updateElementLive(
+                            selected.id,
+                            (e) => e.copyWith(imageScale: v),
+                          ),
+                          onChangeEnd: (_) => notifier.saveDraft(),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Text('Pan X',
+                          style: AppTextStyles.labelSmall(
+                              color: lovio.textSecondary)),
+                      Expanded(
+                        child: Slider(
+                          value: selected.imageOffsetX.clamp(-1.0, 1.0),
+                          min: -1.0,
+                          max: 1.0,
+                          activeColor: lovio.accent,
+                          onChangeStart: (_) =>
+                              notifier.pushHistoryCheckpoint(),
+                          onChanged: (v) => notifier.updateElementLive(
+                            selected.id,
+                            (e) => e.copyWith(imageOffsetX: v),
+                          ),
+                          onChangeEnd: (_) => notifier.saveDraft(),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Text('Pan Y',
+                          style: AppTextStyles.labelSmall(
+                              color: lovio.textSecondary)),
+                      Expanded(
+                        child: Slider(
+                          value: selected.imageOffsetY.clamp(-1.0, 1.0),
+                          min: -1.0,
+                          max: 1.0,
+                          activeColor: lovio.accent,
+                          onChangeStart: (_) =>
+                              notifier.pushHistoryCheckpoint(),
+                          onChanged: (v) => notifier.updateElementLive(
+                            selected.id,
+                            (e) => e.copyWith(imageOffsetY: v),
+                          ),
+                          onChangeEnd: (_) => notifier.saveDraft(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            _buildSheetSectionCard(
+              lovio: lovio,
               icon: Icons.animation_rounded,
               title: 'Entrance, Size & Rotation',
               child: Column(
@@ -4904,6 +5020,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

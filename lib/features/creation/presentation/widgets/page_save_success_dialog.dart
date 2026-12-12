@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/routes.dart';
-import '../../../../app/theme/app_shadows.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/animated_pressable.dart';
+import 'lovio_modern_sheet.dart';
 import 'page_share_sheet.dart';
 
 class PageSaveSuccessSheet {
@@ -20,29 +20,23 @@ class PageSaveSuccessSheet {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.45),
       builder: (ctx) {
         final lovio = context.lovioColors;
 
-        return Container(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-          decoration: BoxDecoration(
-            color: lovio.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
-            boxShadow: AppShadows.floating,
+        return LovioGlassSheetContainer(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            6,
+            24,
+            MediaQuery.of(ctx).padding.bottom + 28,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Drag Handle
-              Container(
-                width: 48,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: lovio.border.withOpacity(0.8),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              const SizedBox(height: 22),
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 18),
 
               // Animated Glowing Celebration Icon
               Container(
@@ -268,6 +262,7 @@ class PageSaveSuccessSheet {
                 ),
               ),
             ],
+            ),
           ),
         );
       },

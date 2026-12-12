@@ -14,6 +14,7 @@ import '../../domain/entities/page_document.dart';
 import '../view_models/page_editor_view_model.dart';
 import '../widgets/creation_step_indicator.dart';
 import '../widgets/lovio_card_canvas.dart';
+import '../widgets/lovio_modern_sheet.dart';
 import '../widgets/surprise_opening_view.dart';
 import '../widgets/surprise_style_selector.dart';
 
@@ -411,7 +412,18 @@ class _SurpriseCustomizationScreenState
                 // 2. TOP 50% — Live Interactive Surprise Preview
                 Expanded(
                   flex: previewFlex,
-                  child: Padding(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment.center,
+                        radius: 0.85,
+                        colors: [
+                          lovio.accent.withOpacity(0.11),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
                     padding: EdgeInsets.fromLTRB(
                       16,
                       isSmallScreen ? 2 : 4,
@@ -423,11 +435,18 @@ class _SurpriseCustomizationScreenState
                         aspectRatio: 360 / 560,
                         child: Container(
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(22),
-                            boxShadow: AppShadows.floating,
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: [
+                              ...AppShadows.floating,
+                              BoxShadow(
+                                color: lovio.accent.withOpacity(0.18),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
                             border: Border.all(
-                              color: lovio.accent.withOpacity(0.28),
-                              width: 1.5,
+                              color: Colors.white.withOpacity(0.55),
+                              width: 1.6,
                             ),
                           ),
                           clipBehavior: Clip.antiAlias,
@@ -494,17 +513,46 @@ class _SurpriseCustomizationScreenState
                   child: Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: lovio.surface,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          lovio.surface,
+                          Color.lerp(lovio.surface, lovio.background, 0.35) ??
+                              lovio.surface,
+                        ],
+                      ),
                       borderRadius:
-                          const BorderRadius.vertical(top: Radius.circular(28)),
-                      boxShadow: AppShadows.floating,
-                      border: Border(top: BorderSide(color: lovio.border)),
+                          const BorderRadius.vertical(top: Radius.circular(30)),
+                      boxShadow: [
+                        ...AppShadows.floating,
+                        BoxShadow(
+                          color: lovio.accent.withOpacity(0.07),
+                          blurRadius: 24,
+                          offset: const Offset(0, -4),
+                        ),
+                      ],
+                      border: Border(
+                        top: BorderSide(
+                          color: Colors.white.withOpacity(0.75),
+                          width: 1.2,
+                        ),
+                      ),
                     ),
                     child: Column(
                       children: [
+                        const SizedBox(height: 8),
+                        Container(
+                          width: 36,
+                          height: 3.5,
+                          decoration: BoxDecoration(
+                            color: lovio.border.withOpacity(0.85),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
                         // Category Selector Strip
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                           child: SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             physics: const BouncingScrollPhysics(),
@@ -630,11 +678,10 @@ class _SurpriseCustomizationScreenState
               final sel = occ == doc.occasion;
               return Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text('${occ.emoji} ${occ.label}',
-                      style: const TextStyle(fontSize: 11.5)),
+                child: LovioStudioPill(
+                  label: '${occ.emoji} ${occ.label}',
                   selected: sel,
-                  onSelected: (_) => notifier.setOccasion(occ),
+                  onTap: () => notifier.setOccasion(occ),
                 ),
               );
             }).toList(),
@@ -723,15 +770,12 @@ class _SurpriseCustomizationScreenState
               final sel = doc.openingFontFamily == font;
               return Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(
-                    font,
-                    style: CardCanvasSpec.resolveGoogleFontStyle(font)
-                        .copyWith(fontSize: 12.5),
-                  ),
+                child: LovioStudioPill(
+                  label: font,
+                  textStyle: CardCanvasSpec.resolveGoogleFontStyle(font)
+                      .copyWith(fontSize: 12.5),
                   selected: sel,
-                  onSelected: (_) =>
-                      notifier.setOpeningScreenConfig(fontFamily: font),
+                  onTap: () => notifier.setOpeningScreenConfig(fontFamily: font),
                 ),
               );
             }).toList(),
@@ -776,12 +820,10 @@ class _SurpriseCustomizationScreenState
             }),
             const SizedBox(width: 6),
             for (final a in const ['left', 'center', 'right'])
-              ChoiceChip(
-                label: Text(a[0].toUpperCase() + a.substring(1),
-                    style: const TextStyle(fontSize: 11)),
+              LovioStudioPill(
+                label: a[0].toUpperCase() + a.substring(1),
                 selected: doc.openingTextAlign == a,
-                onSelected: (_) =>
-                    notifier.setOpeningScreenConfig(textAlign: a),
+                onTap: () => notifier.setOpeningScreenConfig(textAlign: a),
               ),
           ],
         ),
@@ -797,10 +839,10 @@ class _SurpriseCustomizationScreenState
               ('center', 'Middle'),
               ('bottom', 'Bottom'),
             ])
-              ChoiceChip(
-                label: Text(pos.$2, style: const TextStyle(fontSize: 11)),
+              LovioStudioPill(
+                label: pos.$2,
                 selected: sc.introTextPosition == pos.$1,
-                onSelected: (_) => notifier.updateSurpriseConfig(
+                onTap: () => notifier.updateSurpriseConfig(
                   sc.copyWith(introTextPosition: pos.$1),
                 ),
               ),
@@ -810,10 +852,10 @@ class _SurpriseCustomizationScreenState
               ('float', 'Float'),
               ('none', 'Still'),
             ])
-              ChoiceChip(
-                label: Text(anim.$2, style: const TextStyle(fontSize: 11)),
+              LovioStudioPill(
+                label: anim.$2,
                 selected: sc.introTextAnimation == anim.$1,
-                onSelected: (_) => notifier.updateSurpriseConfig(
+                onTap: () => notifier.updateSurpriseConfig(
                   sc.copyWith(introTextAnimation: anim.$1),
                 ),
               ),
@@ -1094,10 +1136,10 @@ class _SurpriseCustomizationScreenState
               ('sway', 'Sway'),
               ('none', 'Still'),
             ])
-              ChoiceChip(
-                label: Text(item.$2, style: const TextStyle(fontSize: 11.5)),
+              LovioStudioPill(
+                label: item.$2,
                 selected: sc.idleAnimation == item.$1,
-                onSelected: (_) => notifier.updateSurpriseConfig(
+                onTap: () => notifier.updateSurpriseConfig(
                   sc.copyWith(idleAnimation: item.$1),
                 ),
               ),
@@ -1129,10 +1171,10 @@ class _SurpriseCustomizationScreenState
               ('curtainPart', 'Unveil'),
               ('sparkleBurst', 'Burst'),
             ])
-              ChoiceChip(
-                label: Text(tr.$2, style: const TextStyle(fontSize: 11.5)),
+              LovioStudioPill(
+                label: tr.$2,
                 selected: sc.revealTransition == tr.$1,
-                onSelected: (_) => notifier.updateSurpriseConfig(
+                onTap: () => notifier.updateSurpriseConfig(
                   sc.copyWith(revealTransition: tr.$1),
                 ),
               ),
@@ -1169,10 +1211,10 @@ class _SurpriseCustomizationScreenState
           runSpacing: 6,
           children: BackgroundAnimationEffect.values.map((fx) {
             final sel = sc.particleEffect == fx;
-            return ChoiceChip(
-              label: Text(fx.label, style: const TextStyle(fontSize: 11.5)),
+            return LovioStudioPill(
+              label: fx.label,
               selected: sel,
-              onSelected: (_) => notifier.updateSurpriseConfig(
+              onTap: () => notifier.updateSurpriseConfig(
                 sc.copyWith(particleEffect: fx),
               ),
             );
@@ -1218,9 +1260,10 @@ class _SurpriseCustomizationScreenState
             children: _buttonSuggestions.map((label) {
               return Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: ActionChip(
-                  label: Text(label, style: const TextStyle(fontSize: 11)),
-                  onPressed: () {
+                child: LovioStudioPill(
+                  label: label,
+                  selected: _buttonController.text.trim() == label,
+                  onTap: () {
                     _buttonController.text = label;
                     notifier.updateSurpriseConfig(
                         sc.copyWith(buttonText: label));
@@ -1243,10 +1286,10 @@ class _SurpriseCustomizationScreenState
               ('solid', 'Solid'),
               ('outline', 'Outline'),
             ])
-              ChoiceChip(
-                label: Text(s.$2, style: const TextStyle(fontSize: 11)),
+              LovioStudioPill(
+                label: s.$2,
                 selected: sc.buttonStyle == s.$1,
-                onSelected: (_) => notifier.updateSurpriseConfig(
+                onTap: () => notifier.updateSurpriseConfig(
                   sc.copyWith(buttonStyle: s.$1),
                 ),
               ),
@@ -1255,10 +1298,10 @@ class _SurpriseCustomizationScreenState
               ('rounded', 'Rounded'),
               ('softSquare', 'Box'),
             ])
-              ChoiceChip(
-                label: Text(sh.$2, style: const TextStyle(fontSize: 11)),
+              LovioStudioPill(
+                label: sh.$2,
                 selected: sc.buttonShape == sh.$1,
-                onSelected: (_) => notifier.updateSurpriseConfig(
+                onTap: () => notifier.updateSurpriseConfig(
                   sc.copyWith(buttonShape: sh.$1),
                 ),
               ),
@@ -1311,10 +1354,10 @@ class _SurpriseCustomizationScreenState
               ('bounce', 'Bounce'),
               ('none', 'Steady'),
             ])
-              ChoiceChip(
-                label: Text(a.$2, style: const TextStyle(fontSize: 11)),
+              LovioStudioPill(
+                label: a.$2,
                 selected: sc.buttonAnimation == a.$1,
-                onSelected: (_) => notifier.updateSurpriseConfig(
+                onTap: () => notifier.updateSurpriseConfig(
                   sc.copyWith(buttonAnimation: a.$1),
                 ),
               ),
@@ -1339,7 +1382,8 @@ class _SurpriseCustomizationScreenState
   Widget _sectionLabel(String text, LovioColors lovio) {
     return Text(
       text,
-      style: AppTextStyles.labelSmall(color: lovio.textSecondary),
+      style: AppTextStyles.labelSmall(color: lovio.textSecondary)
+          .copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.2),
     );
   }
 
@@ -1365,25 +1409,27 @@ class _SurpriseCustomizationScreenState
         ),
         Expanded(
           child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-            ),
+            data: lovioModernSliderTheme(context, lovio),
             child: Slider(
               value: value,
               min: min,
               max: max,
-              activeColor: lovio.accent,
               onChanged: onChanged,
             ),
           ),
         ),
-        SizedBox(
-          width: 40,
+        Container(
+          width: 44,
+          padding: const EdgeInsets.symmetric(vertical: 2.5, horizontal: 4),
+          decoration: BoxDecoration(
+            color: lovio.accent.withOpacity(0.10),
+            borderRadius: BorderRadius.circular(8),
+          ),
           child: Text(
             valueText,
-            textAlign: TextAlign.right,
-            style: AppTextStyles.labelSmall(color: lovio.accent),
+            textAlign: TextAlign.center,
+            style: AppTextStyles.labelSmall(color: lovio.accent)
+                .copyWith(fontWeight: FontWeight.w700, fontSize: 10.5),
           ),
         ),
       ],
